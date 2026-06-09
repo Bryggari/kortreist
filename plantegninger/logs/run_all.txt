@@ -1,0 +1,62 @@
+
+=== mesterhus ===
+  42 modell-kandidater
+  +1  alta-skra-tomt
+  +1  form-3-0
+  +1  slettnes-moderne-funkishus
+  +1  lindas-alt-pa-ett-plan
+  +2  nordstrand-moderne-hus
+  +2  signatur-306-med-utleie
+  +2  signatur-301-moderne-hus
+  +3  vagen-tomannsbolig-for-skra-tomt
+  --> 13 plantegninger fra mesterhus
+
+=== nordbohus ===
+  38 modell-kandidater
+  +1  auriga
+  +2  duett
+  +1  duplo
+  +4  evig
+  +2  festlig
+  +3  mira
+  +2  sammen
+  +3  symmetri
+  +1  topp-form
+  +1  varig
+  --> 20 plantegninger fra nordbohus
+
+=== systemhus ===
+  31 modell-kandidater
+  +4  enebolig-alsvag
+  +4  enebolig-spire
+  +6  enebolig-aurora
+  +4  enebolig-moholt
+  +6  enebolig-hovden
+  +9  oslo
+  +3  enebolig-melbu
+  +8  dahl
+  +4  enebolig-sortland
+  +5  enebolig-sotra
+  +4  nyksund
+  +2  enebolig-askoy
+  --> 59 plantegninger fra systemhus
+
+=== blinkhus ===
+  12 modell-kandidater
+  +1  lunner
+  +4  hytte-hamaroy
+  +2  hytte-blatind
+  --> 7 plantegninger fra blinkhus
+
+=== norskehus ===
+  75 modell-kandidater
+  +1  4-mannsbolig
+  +2  napoleon
+  --> 3 plantegninger fra norskehus
+
+TOTAL: 102
+  mesterhus: 13
+  nordbohus: 20
+  systemhus: 59
+  blinkhus: 7
+  norskehus: 3

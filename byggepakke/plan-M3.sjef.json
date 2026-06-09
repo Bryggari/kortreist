@@ -1,0 +1,47 @@
+{
+	"prosjekt": "Kortreist M3 — handleopplevelse",
+	"spec": "../Kortreist_Sprak_og_UX_spec.md",
+	"tasks": [
+		{
+			"id": "M3-T01",
+			"ordre_path": "ordrer/M3-T01.md",
+			"verify_command": "node scripts/verify-M3-T01.js"
+		},
+		{
+			"id": "M3-T02",
+			"ordre_path": "ordrer/M3-T02.md",
+			"verify_command": "node scripts/verify-M3-T02.js",
+			"depends_on": ["M3-T01"]
+		},
+		{
+			"id": "M3-T03",
+			"ordre_path": "ordrer/M3-T03.md",
+			"verify_command": "node scripts/verify-M3-T03.js",
+			"depends_on": ["M3-T02"]
+		},
+		{
+			"id": "M3-T04",
+			"ordre_path": "ordrer/M3-T04.md",
+			"verify_command": "node scripts/verify-M3-T04.js",
+			"depends_on": ["M3-T03"]
+		},
+		{
+			"id": "M3-T05",
+			"ordre_path": "ordrer/M3-T05.md",
+			"verify_command": "node scripts/verify-M3-T05.js",
+			"depends_on": ["M3-T02"]
+		},
+		{
+			"id": "M3-T06",
+			"ordre_path": "ordrer/M3-T06.md",
+			"verify_command": "node scripts/verify-M3-T06.js",
+			"depends_on": ["M3-T03", "M3-T05"]
+		},
+		{
+			"id": "M3-T07",
+			"ordre_path": "ordrer/M3-T07.md",
+			"verify_command": "node scripts/verify-M3-T07.js",
+			"depends_on": ["M3-T03"]
+		}
+	]
+}

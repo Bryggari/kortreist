@@ -1,0 +1,19 @@
+# env
+.env
+.env.local
+.env.*.local
+
+# node
+node_modules/
+
+# expo
+.expo/
+.expo-shared/
+dist/
+web-build/
+
+# OS
+.DS_Store
+
+# Argus
+.argus/

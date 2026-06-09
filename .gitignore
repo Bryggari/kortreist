@@ -1,0 +1,53 @@
+# Avhengigheter
+**/node_modules/
+
+# Bygg-output
+**/dist/
+**/build/
+**/.expo/
+**/.next/
+
+# Miljøvariabler og secrets
+**/.env
+**/.env.local
+**/.env.*.local
+**/credentials*
+**/*.secret
+**/*.pem
+**/*.key
+
+# OS
+.DS_Store
+**/.DS_Store
+Thumbs.db
+
+# LibreOffice/Office lock-filer
+**/.~lock.*#
+**/~$*
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logger og kjøretids-artefakter
+*.log
+**/*.log
+**/.playwright-mcp/
+**/.metro-cache/
+
+# Argus rapporter (lokale evaluering, ikke i historikk)
+.argus/
+
+# Claude Code session-logger og dialoger (kan inneholde brukerinfo)
+audit/sesjoner/
+
+# Bevis-loggen er flyttet til ~/Projects/Repertoaret/audit; eldre kopi i prosjektet beholdes ikke
+Bevis_sjef-build.jsonl
+
+# Skjermbilder fra dogfooding (store; kan gjenskapes via /sjef + re-dogfood)
+byggepakke/_arbeid/dogfood-skjermbilder/
+
+# Pexels-seed-bilder (kan gjenskapes via scripts/hent-bilder-huseby.js)
+byggepakke/assets/seed/

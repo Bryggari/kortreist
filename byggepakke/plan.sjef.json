@@ -1,0 +1,16 @@
+{
+  "prosjekt": "Kortreist MVP M0-M2",
+  "spec": "spec/00-kanonisk-arkitektur.md",
+  "design": "spec/01-design-system.md",
+  "tasks": [
+    {"id":"T01","ordre_path":"ordrer/T01.md","verify_command":"test -f package.json && test -f app.json && grep -q '@supabase/supabase-js' package.json && test -f lib/supabase.ts"},
+    {"id":"TDS","ordre_path":"ordrer/TDS.md","verify_command":"test -f theme.ts && node scripts/verify-design.js","depends_on":["T01"]},
+    {"id":"T02","ordre_path":"ordrer/T02.md","verify_command":"node scripts/verify-T02.js","depends_on":["T01"]},
+    {"id":"T03","ordre_path":"ordrer/T03.md","verify_command":"node scripts/verify-T03.js","depends_on":["T02"]},
+    {"id":"T04","ordre_path":"ordrer/T04.md","verify_command":"node scripts/verify-T04.js && node scripts/verify-design.js","depends_on":["T03","TDS"]},
+    {"id":"T05","ordre_path":"ordrer/T05.md","verify_command":"node scripts/verify-T05.js && node scripts/verify-design.js","depends_on":["T02","T03","TDS"]},
+    {"id":"T06","ordre_path":"ordrer/T06.md","verify_command":"node scripts/verify-T06.js && node scripts/verify-design.js","depends_on":["T05","TDS"]},
+    {"id":"T07","ordre_path":"ordrer/T07.md","verify_command":"node scripts/verify-T07.js && node scripts/verify-design.js","depends_on":["T06","TDS"]},
+    {"id":"T08","ordre_path":"ordrer/T08.md","verify_command":"node scripts/verify-T08.js && node scripts/verify-design.js","depends_on":["T05","T07","TDS"]}
+  ]
+}

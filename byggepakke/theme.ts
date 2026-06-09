@@ -1,0 +1,65 @@
+// Kortreist designtokens v2 — ENESTE kilde for farge/type/spacing/motion/depth.
+// Evidensbasert: Kortreist_Design_kanon.md. verify-design.js håndhever bruken.
+
+export const theme = {
+  color: {
+    canvas: "#FAF7F0",         // varm off-white bunn
+    surface: "#FFFFFF",
+    subtle: "#F1ECE1",
+    border: "#E3DCCC",
+    borderStrong: "#D6CDBA",
+    textPrimary: "#1E2A22",
+    textSecondary: "#5B635A",
+    textTertiary: "#8A8F84",
+    primary: "#2F5D3A",        // dyp grønn — primær
+    primaryPressed: "#264C30",
+    onPrimary: "#FFFFFF",
+    accent: "#C2742D",         // terrakotta — proveny/historie
+    accentPressed: "#A65F1F",
+    success: "#3B6D11",
+    warning: "#B8862F",
+    error: "#B23A2E",          // tydelig rød tillatt (statisk); blink forbudt (lint)
+    info: "#2F5D3A",
+    ratingStar: "#C2742D",
+    badgeKlasse2Bg: "#EAEFE0",
+    badgeKlasse2Text: "#3B5520",
+    verifisertBg: "#E6EFE8",
+    verifisertText: "#234C32",
+    overlay: "rgba(20,28,24,0.45)",
+  },
+  elevation: {                 // dybde — premium, ikke flatt
+    none: { shadowOpacity: 0, elevation: 0 },
+    sm: { shadowColor: "#1E2A22", shadowOpacity: 0.06, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+    md: { shadowColor: "#1E2A22", shadowOpacity: 0.10, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
+  },
+  font: {
+    serif: "EBGaramond",       // overskrift + historie (Sutherland-premium)
+    sans: "Inter",             // UI + data
+    size: { display: 34, h1: 26, h2: 20, h3: 17, body: 16, small: 13, micro: 12, min: 12 },
+    weight: { regular: "400", medium: "500", semibold: "600" },
+    lineHeight: { tight: 1.2, normal: 1.5, relaxed: 1.6 },
+  },
+  space: [0, 4, 8, 12, 16, 24, 32, 48], // 8pt-rutenett
+  radius: { sm: 8, md: 12, lg: 16, pill: 999 },
+  touchTargetMin: 44,          // Apple/Google; WCAG 2.5.8 min 24
+  motion: {
+    duration: { instant: 0, fast: 150, enter: 225, exit: 195, standard: 300, fullscreen: 375, max: 400 },
+    easing: {
+      standard: "cubic-bezier(0.4,0,0.2,1)",
+      decelerate: "cubic-bezier(0,0,0.2,1)",  // entering
+      accelerate: "cubic-bezier(0.4,0,1,1)",  // exiting
+      sharp: "cubic-bezier(0.4,0,0.6,1)",
+    },
+    // Multipliser ALL bevegelse med dette. Sett 0 når prefers-reduced-motion er på.
+    reducedMotionScalar: 1,
+    perceivedResponseTargetMs: 400, // Doherty
+  },
+  rules: {
+    maxFlashesPerSecond: 3,    // WCAG 2.3.1 — lovkrav
+    wcagLevel: "AA",           // EU EAA / EØS
+    optimisticUi: true,
+    checkoutMaxFields: 8,
+  },
+} as const;
+
+export type Theme = typeof theme;

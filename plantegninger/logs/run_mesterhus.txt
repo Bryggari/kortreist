@@ -1,0 +1,15 @@
+
+=== mesterhus ===
+  42 modell-kandidater
+  +1  alta-skra-tomt
+  +1  form-3-0
+  +1  slettnes-moderne-funkishus
+  +1  lindas-alt-pa-ett-plan
+  +2  nordstrand-moderne-hus
+  +2  signatur-306-med-utleie
+  +2  signatur-301-moderne-hus
+  +3  vagen-tomannsbolig-for-skra-tomt
+  --> 13 plantegninger fra mesterhus
+
+TOTAL: 13
+  mesterhus: 13

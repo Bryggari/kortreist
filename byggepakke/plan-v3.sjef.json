@@ -1,0 +1,30 @@
+{
+	"prosjekt": "Kortreist v3-konformitet — agent-lesbarhet (fundament)",
+	"spec": "../Kortreist_Arkitektur_kanonisk.md",
+	"design": "spec/01-design-system.md",
+	"tasks": [
+		{
+			"id": "V3-T01",
+			"ordre_path": "ordrer/V3-T01.md",
+			"verify_command": "node scripts/verify-V3-T01.js"
+		},
+		{
+			"id": "V3-T02",
+			"ordre_path": "ordrer/V3-T02.md",
+			"verify_command": "node scripts/verify-V3-T02.js",
+			"depends_on": ["V3-T01"]
+		},
+		{
+			"id": "V3-T03",
+			"ordre_path": "ordrer/V3-T03.md",
+			"verify_command": "node scripts/verify-V3-T03.js && node scripts/verify-design.js",
+			"depends_on": ["V3-T01"]
+		},
+		{
+			"id": "V3-T04",
+			"ordre_path": "ordrer/V3-T04.md",
+			"verify_command": "node scripts/verify-V3-T04.js",
+			"depends_on": ["V3-T01", "V3-T03"]
+		}
+	]
+}
