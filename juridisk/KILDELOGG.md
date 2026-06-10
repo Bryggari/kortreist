@@ -6,18 +6,20 @@ Lovendringer etter speilingsdato fanges ikke — se risikonote i arbeidsordren �
 
 ## Speil-kilder (mnemnon raw/jus)
 
-| Kilde | ID | Hash (sha256, første 16) | Verifisert | Brukt i |
+| Kilde | ID | Hash (sha256 av canonical.md, full) | Verifisert | Brukt i |
 |---|---|---|---|---|
-| Personopplysningsloven + personvernforordningen (fulltekst m/ Karnov, Lovdata-utskrift 27.05.2026) | NL_lov_2018-06-15-38 / karnov/nl_lov_2018-06-15-38.pdf | 3327b202cfa2c6ba (md) / d075cc2300ee54c3 (pdf) | 2026-06-10 OK | Personvern §1–§9; N4; B1-notat |
-| Angrerettloven | NL_lov_2014-06-20-27 | 0259b0ae82438014 | 2026-06-10 OK | Vilkår §5–§6; N1 |
-| Forbrukerkjøpsloven | NL_lov_2002-06-21-34 | bfe902da7c297858 | 2026-06-10 OK | Vilkår §7–§8; N1, N2 |
-| Markedsføringsloven | NL_lov_2009-01-09-2 | e17e25c5bbb7236b | 2026-06-10 OK | Vilkår §9, §12; Personvern §6; N3 |
-| Avtaleloven | NL_lov_1918-05-31-4 | 2554478a5f0037b7 | 2026-06-10 OK | Vilkår §6; N3 |
-| Ehandelsloven | NL_lov_2003-05-23-35 | c0ed35f3f013532c | 2026-06-10 OK | Vilkår §2, §4 |
-| Bokføringsloven | NL_lov_2004-11-19-73 | c8fde16d3576b64b | 2026-06-10 OK | Personvern §5 (lagringstid) |
-| Likestillings- og diskrimineringsloven | NL_lov_2017-06-16-51 | 6fb959d54df24304 | 2026-06-10 OK | Tilgjengelighetserklæring |
-| Ekomloven (2024) | NL_lov_2024-12-13-76 | 0629d6d20cdcf17d | 2026-06-10 OK | Personvern §7 (cookies) |
-| Forskrift om universell utforming av IKT-løsninger | SF_forskrift_2013-06-21-732 | a119173a34117fc2 | 2026-06-10 OK | Tilgjengelighetserklæring |
+| Personopplysningsloven + personvernforordningen (fulltekst m/ Karnov, Lovdata-utskrift 27.05.2026) | NL_lov_2018-06-15-38 / karnov/nl_lov_2018-06-15-38.pdf | md: 3327b202cfa2c6bacde04db784bb88ed0ad0abe4ba016c3cc62a651cca83a0b3 · pdf: d075cc2300ee54c3749493753e95eb959f11d6f4e72d9ae2f436bb4ce80ff7a4 | 2026-06-10 OK | Personvern §1–§9; N4; B1-notat |
+| Angrerettloven | NL_lov_2014-06-20-27 | 0259b0ae82438014826a9795bbba907286652f7f31fb0ead090c1f51f92bf245 | 2026-06-10 OK | Vilkår §5–§6; N1 |
+| Forbrukerkjøpsloven | NL_lov_2002-06-21-34 | bfe902da7c2978587ba104a521c95602acbe33f5f74fa2605d3bed2628621ace | 2026-06-10 OK | Vilkår §7–§8; N1, N2 |
+| Markedsføringsloven | NL_lov_2009-01-09-2 | e17e25c5bbb7236bb23a9b29d8ae9a7449d2cc2bc00bb1ea000bd2af6e683553 | 2026-06-10 OK | Vilkår §9, §12; Personvern §6; N3 |
+| Avtaleloven | NL_lov_1918-05-31-4 | 2554478a5f0037b7bf4e1f04de9f3b1f0bc190463a063306cc7f7846c8927907 | 2026-06-10 OK | Vilkår §6; N3 |
+| Ehandelsloven | NL_lov_2003-05-23-35 | c0ed35f3f013532c56a1af8a6178caa2302e9f8c995274d5d0e58495f58894e5 | 2026-06-10 OK | Vilkår §2, §4 |
+| Bokføringsloven | NL_lov_2004-11-19-73 | c8fde16d3576b64bdb516351f6067892cb46ac532d4ff16b9a74eff2b93ee0ee | 2026-06-10 OK | Personvern §5 (lagringstid) |
+| Likestillings- og diskrimineringsloven | NL_lov_2017-06-16-51 | 6fb959d54df24304fc1aa16645a2b3e656a63b16db48b5bdb09ae51805daf324 | 2026-06-10 OK | Tilgjengelighetserklæring |
+| Ekomloven (2024) | NL_lov_2024-12-13-76 | 0629d6d20cdcf17d5d9f80a027851f01bd83d098c9b17bf3900b36fe7c337299 | 2026-06-10 OK | Personvern §7 (cookies) |
+| Forskrift om universell utforming av IKT-løsninger | SF_forskrift_2013-06-21-732 | a119173a34117fc272bb061a1d16b1c4429b04429525860c3fa37b23a21ba4b4 | 2026-06-10 OK | Tilgjengelighetserklæring |
+
+> Speilet ligger under mnemnon-roten `raw/jus/` (lokalt speil av Lovdata Pro). Interne evidens-dokumenter (DATAKART.md, FAKTA.md) bruker absolutte lokale stier med hensikt: de er arbeidsdokumenter for etterprøving på denne maskinen, ikke publiserbart innhold. Ingen lokale stier forekommer i de fem leveransetekstene eller på sidene.
 
 ### Nøkkelfunn fra speil-kildene (med referanse)
 
@@ -45,30 +47,30 @@ Alle hentet og lest i fulltekst 2026-06-10 (der annet ikke er merket). Sidedato 
 
 | Kilde | URL | Brukt i |
 |---|---|---|
-| Datatilsynet: DPIA-liste art. 35(4) (27.07.2023) | datatilsynet.no/rettigheter-og-plikter/virksomhetenes-plikter/vurdering-av-personvernkonsekvenser/nar-ma-man-gjennomfore-en-vurdering-av-personvernkonsekvenser/ | B1; N4 |
-| Datatilsynet: Når er risiko høy (27.07.2023) | datatilsynet.no/…/nar-er-risiko-hoy/ | B1; N4 |
-| Datatilsynet: Hvem må ha personvernombud (06.01.2023) | datatilsynet.no/rettigheter-og-plikter/virksomhetenes-plikter/personvernombud/hvem-ma-ha-personvernombud/ | PV §1; BL |
-| Datatilsynet: Rettar ved automatiserte avgjerder (21.03.2025) | datatilsynet.no/rettigheter-og-plikter/den-registrertes-rettigheter/rettar-ved-automatiserte-avgjerder/ | B1; N4 |
-| Datatilsynet: Avslutning av kundeforholdet (04.11.2024) | datatilsynet.no/personvern-pa-ulike-omrader/kundehandtering-handel-og-medlemskap/digitale-tjenester-og-forbrukeres-personopplysninger/avslutning-av-kundeforholdet/ | PV §5 |
-| Datatilsynet: Kundeklubber (04.06.2026) — bokføringsdata 5 år, lagres separat | datatilsynet.no/…/kundeklubber-og-personvern/ | PV §5 |
-| Datatilsynet: Nettbutikker og kundeopplysninger | datatilsynet.no/…/nettbutikker-og-kundeopplysninger/ | PV §5, §8 |
-| Datatilsynet: Nyhetsbrev, epostlister og sms | datatilsynet.no/…/nyhetsbrev-epostlister-og-sms/ | PV §6 |
-| Datatilsynet: Informasjonskapsler og sporingsteknologier (03.04.2025) — kun nødvendige → «verken trenger eller bør» ha banner | datatilsynet.no/personvern-pa-ulike-omrader/internett-og-apper/bruk-av-informasjonskapsler-og-andre-sporingsteknologier/ | PV §7; BL |
-| Nkom: Informasjonskapsler (16.05.2025) | nkom.no/internett/informasjonskapsler-cookies | PV §7 |
-| GDPR-fulltekst (CELEX 32016R0679) | publications.europa.eu/resource/celex/32016R0679 | Kryssjekk art. 13/14 (EUR-Lex-web ga HTTP 202) |
-| EDPB: endorsed WP29 guidelines (WP251 på listen; ikke lest i fulltekst) | edpb.europa.eu/our-work-tools/general-guidance/endorsed-wp29-guidelines_en | B1 (via Datatilsynets fremstilling) |
-| Regjeringen: Veileder til angrerettloven (2017), pkt. 3.2, 16.1, 16.3 | regjeringen.no/contentassets/6d6b5195d1ee4133977bf5339d1623d9/veileder-angrerett-2017.pdf | N1; VK §5 |
-| Forbrukertilsynet: Veiledning standard salgsbetingelser (merket ikke oppdatert etter moderniseringsdirektivet — lovtekst vinner ved avvik) | forbrukertilsynet.no/lov-og-rett/veiledninger-og-retningslinjer/veiledning-standard-salgsbetingelser-forbrukerkjop-varer-internett | VK §4–§9; N1 |
-| Forbrukertilsynet: Standard salgsbetingelser (mal) | forbrukertilsynet.no/…/standard-salgsbetingelser-for-forbrukerkjop-av-varer-over-internett | VK §8, §11 |
-| Forbrukertilsynet: Angrerettloven (temaside) | forbrukertilsynet.no/lov-og-rett/angrerettloven | N1 |
-| Forbrukertilsynet: Nye reglar styrkar forbrukarvernet (moderniseringsdirektivet) | forbrukertilsynet.no/nye-reglar-styrkar-forbrukarvernet | VK §2; N2 |
-| Mattilsynet: Krav til merking ved netthandel (29.04.2022) | mattilsynet.no/mat-og-drikke/merking-av-mat/krav-til-merking-ved-netthandel | VK §7; N2 |
-| Uu-tilsynet: Kva seier forskrifta? (10.06.2026) | uutilsynet.no/regelverk/kva-seier-forskrifta/153 | TE §2 |
-| Uu-tilsynet: FAQ tilgjengelighetserklæringen (04.02.2026) — kun off. sektor pålagt | uutilsynet.no/tilgjengelighetserklaering/ofte-stilte-sporsmal-om-tilgjengelighetserklaeringen/894 | TE §1 |
-| Uu-tilsynet: EAA-status (01.10.2025) — ikke i norsk rett/EØS; gjelder i EU fra 28.06.2025 | uutilsynet.no/tilgjengelighetsdirektivet-eaa/eus-tilgjengelegheitsdirektiv-eaa/268 | TE §5 |
-| Uu-tilsynet: klage/tilsyn (LDL §§ 35–36) | uutilsynet.no/uubloggen/digitalt-utanforskap-og-diskriminering/1331 | TE §4 |
-| Bufdir: EAA ennå ikke vedtatt i Norge | bufdir.no/aktuelt/nyhetsbrev/uu/eus-tilgjengelighetsdirektiv-enna-ikke-vedtatt-i-norge/ | TE §5 |
-| Regjeringen: EØS-notat tilgjengelighetsdirektivet (09.06.2021) | regjeringen.no/no/sub/eos-notatbasen/notatene/2016/mars/eus-tilgjengelighetsdirektiv/id2498097/ | TE §5 |
-| Supabase: DPA (PDF 250314, inkl. subprosessorliste Schedule 3) + regioner + Auth-arkitektur | supabase.com/legal/dpa · supabase.com/downloads/docs/Supabase+DPA+250314.pdf · supabase.com/docs/guides/platform/regions · supabase.com/docs/guides/auth/architecture | PV §4 |
-| Vipps MobilePay: personvernerklæring (selvstendig behandlingsansvarlig; deler transaksjonsdata m/ brukersted) + Merchant Terms | vipps.no/personvern-og-vilkar/personvern · vippsmobilepay.com/en-NO/terms-and-conditions | PV §4; VK §9 |
-| Vercel: DPA (17.03.2026; Delaware-selskap; SCC + DPF; default-region USA, EU-pinning mulig) + region-dok | vercel.com/legal/dpa · vercel.com/docs/regions · vercel.com/docs/functions/configuring-functions/region | PV §4; BL (hosting) |
+| Datatilsynet: DPIA-liste art. 35(4) (27.07.2023) | https://www.datatilsynet.no/rettigheter-og-plikter/virksomhetenes-plikter/vurdering-av-personvernkonsekvenser/nar-ma-man-gjennomfore-en-vurdering-av-personvernkonsekvenser/ | B1; N4 |
+| Datatilsynet: Når er risiko høy (27.07.2023) | https://www.datatilsynet.no/rettigheter-og-plikter/virksomhetenes-plikter/vurdering-av-personvernkonsekvenser/nar-er-risiko-hoy/ | B1; N4 |
+| Datatilsynet: Hvem må ha personvernombud (06.01.2023) | https://www.datatilsynet.no/rettigheter-og-plikter/virksomhetenes-plikter/personvernombud/hvem-ma-ha-personvernombud/ | PV §1; BL |
+| Datatilsynet: Rettar ved automatiserte avgjerder (21.03.2025) | https://www.datatilsynet.no/rettigheter-og-plikter/den-registrertes-rettigheter/rettar-ved-automatiserte-avgjerder/ | B1; N4 |
+| Datatilsynet: Avslutning av kundeforholdet (04.11.2024) | https://www.datatilsynet.no/personvern-pa-ulike-omrader/kundehandtering-handel-og-medlemskap/digitale-tjenester-og-forbrukeres-personopplysninger/avslutning-av-kundeforholdet/ | PV §5 |
+| Datatilsynet: Kundeklubber (04.06.2026) — bokføringsdata 5 år, lagres separat | https://www.datatilsynet.no/personvern-pa-ulike-omrader/kundehandtering-handel-og-medlemskap/kundeklubber-og-personvern/ | PV §5 |
+| Datatilsynet: Nettbutikker og kundeopplysninger | https://www.datatilsynet.no/personvern-pa-ulike-omrader/kundehandtering-handel-og-medlemskap/nettbutikker-og-kundeopplysninger/ | PV §5, §8 |
+| Datatilsynet: Nyhetsbrev, epostlister og sms | https://www.datatilsynet.no/personvern-pa-ulike-omrader/kundehandtering-handel-og-medlemskap/nyhetsbrev-epostlister-og-sms/ | PV §6 |
+| Datatilsynet: Informasjonskapsler og sporingsteknologier (03.04.2025) — kun nødvendige → «verken trenger eller bør» ha banner | https://www.datatilsynet.no/personvern-pa-ulike-omrader/internett-og-apper/bruk-av-informasjonskapsler-og-andre-sporingsteknologier/ | PV §7; BL |
+| Nkom: Informasjonskapsler (16.05.2025) | https://nkom.no/internett/informasjonskapsler-cookies | PV §7 |
+| GDPR-fulltekst (CELEX 32016R0679) | https://publications.europa.eu/resource/celex/32016R0679 | Kryssjekk art. 13/14 (EUR-Lex-web ga HTTP 202) |
+| EDPB: endorsed WP29 guidelines (WP251 på listen; ikke lest i fulltekst) | https://www.edpb.europa.eu/our-work-tools/general-guidance/endorsed-wp29-guidelines_en | B1 (via Datatilsynets fremstilling) |
+| Regjeringen: Veileder til angrerettloven (2017), pkt. 3.2, 16.1, 16.3 | https://www.regjeringen.no/contentassets/6d6b5195d1ee4133977bf5339d1623d9/veileder-angrerett-2017.pdf | N1; VK §5 |
+| Forbrukertilsynet: Veiledning standard salgsbetingelser (merket ikke oppdatert etter moderniseringsdirektivet — lovtekst vinner ved avvik) | https://www.forbrukertilsynet.no/lov-og-rett/veiledninger-og-retningslinjer/veiledning-standard-salgsbetingelser-forbrukerkjop-varer-internett | VK §4–§9; N1 |
+| Forbrukertilsynet: Standard salgsbetingelser (mal) | https://www.forbrukertilsynet.no/lov-og-rett/veiledninger-og-retningslinjer/standard-salgsbetingelser-for-forbrukerkjop-av-varer-over-internett | VK §8, §11 |
+| Forbrukertilsynet: Angrerettloven (temaside) | https://www.forbrukertilsynet.no/lov-og-rett/angrerettloven | N1 |
+| Forbrukertilsynet: Nye reglar styrkar forbrukarvernet (moderniseringsdirektivet) | https://www.forbrukertilsynet.no/nye-reglar-styrkar-forbrukarvernet | VK §2; N2 |
+| Mattilsynet: Krav til merking ved netthandel (29.04.2022) | https://www.mattilsynet.no/mat-og-drikke/merking-av-mat/krav-til-merking-ved-netthandel | VK §7; N2 |
+| Uu-tilsynet: Kva seier forskrifta? (10.06.2026) | https://www.uutilsynet.no/regelverk/kva-seier-forskrifta/153 | TE §2 |
+| Uu-tilsynet: FAQ tilgjengelighetserklæringen (04.02.2026) — kun off. sektor pålagt | https://www.uutilsynet.no/tilgjengelighetserklaering/ofte-stilte-sporsmal-om-tilgjengelighetserklaeringen/894 | TE §1 |
+| Uu-tilsynet: EAA-status (01.10.2025) — ikke i norsk rett/EØS; gjelder i EU fra 28.06.2025 | https://www.uutilsynet.no/tilgjengelighetsdirektivet-eaa/eus-tilgjengelegheitsdirektiv-eaa/268 | TE §5 |
+| Uu-tilsynet: klage/tilsyn (LDL §§ 35–36) | https://www.uutilsynet.no/uubloggen/digitalt-utanforskap-og-diskriminering/1331 | TE §4 |
+| Bufdir: EAA ennå ikke vedtatt i Norge | https://www.bufdir.no/aktuelt/nyhetsbrev/uu/eus-tilgjengelighetsdirektiv-enna-ikke-vedtatt-i-norge/ | TE §5 |
+| Regjeringen: EØS-notat tilgjengelighetsdirektivet (09.06.2021) | https://www.regjeringen.no/no/sub/eos-notatbasen/notatene/2016/mars/eus-tilgjengelighetsdirektiv/id2498097/ | TE §5 |
+| Supabase: DPA (PDF 250314, inkl. subprosessorliste Schedule 3) + regioner + Auth-arkitektur | https://supabase.com/legal/dpa · https://supabase.com/downloads/docs/Supabase+DPA+250314.pdf · https://supabase.com/docs/guides/platform/regions · https://supabase.com/docs/guides/auth/architecture | PV §4 |
+| Vipps MobilePay: personvernerklæring (selvstendig behandlingsansvarlig; deler transaksjonsdata m/ brukersted) + Merchant Terms | https://vipps.no/personvern-og-vilkar/personvern · https://vippsmobilepay.com/en-NO/terms-and-conditions | PV §4; VK §9 |
+| Vercel: DPA (17.03.2026; Delaware-selskap; SCC + DPF; default-region USA, EU-pinning mulig) + region-dok | https://vercel.com/legal/dpa · https://vercel.com/docs/regions · https://vercel.com/docs/functions/configuring-functions/region | PV §4; BL (hosting) |
