@@ -1,0 +1,484 @@
+#!/usr/bin/env node
+/**
+ * generer-seed-sql.js — WEB-T00: genererer supabase/seed.sql fra appens
+ * kanoniske seed-kilde, slik at `supabase db reset` reseeder LOKAL stack med
+ * NØYAKTIG samme datasett som den hostede instansen (samme produkter, priser,
+ * produsenter og forsøkspersoner) — uten manuell seed-kjøring.
+ *
+ * Kilder (porteres trofast, endres IKKE):
+ *   - byggepakke/scripts/seed-data.js   (130 varer, 13 kategorier × 10,
+ *     PRISER per produkt, TEMP_SONE, produsent-/kunde-metadata — selv
+ *     dokumentert fra Kortreist_Seed_varer.md / spec/04-seed-varer.md)
+ *   - apps/mobil/assets/seed/_metadata.jsonl (bilde→produkt-kobling +
+ *     Pexels-attribusjon, skrevet av byggepakke/scripts/hent-seed-bilder.js)
+ *   - scripts/lokal-forsokspersoner.js  (faste auth-UUID-er + LOKALT
+ *     test-passord-fixture — aldri hosted-passordet)
+ *
+ * Trofast portering av byggepakke/scripts/seed.js sin oppførsel:
+ *   - partier opprettes via SAMME DB-RPC `pakk_signer_hendelse_a` som appen
+ *     bruker (parti + sporingspost sekvens 1 + HACCP + salgsbilag-mal atomisk),
+ *     med request.jwt.claims satt per bonde slik at eierskaps-sjekken i RPC-en
+ *     håndheves — ingen klientside-/SQL-reimplementasjon av Hendelse A.
+ *   - mengde = 10 + ((i*3) % 21) per produkt (i = bondens produktindeks).
+ *   - pris fra PRISER-tabellen (kaster hvis oppslag mangler).
+ *   - holdbarhet = current_date + 90, temp-sone fra TEMP_SONE, signatur 'seed',
+ *     mva 0.150, selger_av_rekord 'produsent'.
+ *   - kvalitetsklasse: reddet_mat → E + rescue_story; Oles 3 første
+ *     syltetøy + 3 første frukt/bær → B; resten A. (seed.js settOleKvalitetsklasser)
+ *   - bilde_url → delt Storage-bucket «seed» (lastes automatisk fra
+ *     apps/mobil/assets/seed via supabase/seed-bilder ved db reset);
+ *     bilde_meta = {kilde, er_demo, fotograf, fotograf_url, lisens} som
+ *     hent-seed-bilder.js skrev til hosted.
+ *
+ * Kjør: node scripts/generer-seed-sql.js   (skriver supabase/seed.sql)
+ * Les-only mot kildene: ingen filer i assets/seed endres.
+ */
+
+const fs = require("node:fs");
+const path = require("node:path");
+const crypto = require("node:crypto");
+
+const ROT = path.resolve(__dirname, "..");
+const SEED_DATA_STI =
+	process.env.KORTREIST_SEED_DATA ||
+	path.resolve(ROT, "..", "byggepakke", "scripts", "seed-data.js");
+const ASSETS_DIR = path.join(ROT, "apps", "mobil", "assets", "seed");
+const META_FIL = path.join(ASSETS_DIR, "_metadata.jsonl");
+const UT_FIL = path.join(ROT, "supabase", "seed.sql");
+
+const {
+	LOKAL_TEST_PASSORD,
+	AUTH_BRUKERE,
+	STORAGE_BUCKET,
+	LOKAL_API_URL,
+} = require("./lokal-forsokspersoner");
+
+if (!fs.existsSync(SEED_DATA_STI)) {
+	console.error(
+		`[generer-seed] FEIL: finner ikke seed-kilden ${SEED_DATA_STI}.\n` +
+			"Sett KORTREIST_SEED_DATA til full sti for byggepakke/scripts/seed-data.js.",
+	);
+	process.exit(1);
+}
+const { PRODUSENTER, PRODUKTER, prisFor, TEMP_SONE } = require(SEED_DATA_STI);
+
+// ============================================================
+// Hjelpere
+// ============================================================
+function sqlStr(s) {
+	return `'${String(s).replace(/'/g, "''")}'`;
+}
+function sqlJsonb(obj) {
+	return `'${JSON.stringify(obj).replace(/'/g, "''")}'::jsonb`;
+}
+function sqlTextArray(liste) {
+	if (!liste || liste.length === 0) return "'{}'::text[]";
+	return `array[${liste.map(sqlStr).join(", ")}]::text[]`;
+}
+function sqlNullableStr(s) {
+	return s === null || s === undefined ? "null" : sqlStr(s);
+}
+
+// Deterministisk UUID fra navnerom-nøkkel (md5 → 8-4-4-4-12; gyldig
+// Postgres-uuid uavhengig av versjonsbits).
+function detUuid(nokkel) {
+	const h = crypto
+		.createHash("md5")
+		.update(`kortreist-seed:${nokkel}`)
+		.digest("hex");
+	return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}`;
+}
+
+// Slug-funksjon — identisk semantikk som byggepakke/scripts/hent-seed-bilder.js
+// (lagSlug): NFD + strip kombinerende tegn, æ→ae/ø→o/å→a, ikke-alfanum → '-'.
+function lagSlug(navn, indeks) {
+	const ren = String(navn)
+		.toLowerCase()
+		.normalize("NFD")
+		.replace(/[̀-ͯ]/g, "")
+		.replace(/æ/g, "ae")
+		.replace(/ø/g, "o")
+		.replace(/å/g, "a")
+		.replace(/[^a-z0-9]+/g, "-")
+		.replace(/^-+|-+$/g, "");
+	return `${ren || "vare"}-${String(indeks).padStart(2, "0")}`;
+}
+
+// ============================================================
+// 0b. Lovpålagt merking — produkt.juridisk_status (jsonb, 0018)
+//
+// Varematrise §5 håndheves i packages/core/validering.ts; seeden populerer
+// feltene mot ENDELIG skjema (WEB-T31 «seed-konsekvens», WEB-T06 leser fra
+// DB — aldri mock). Verdiene utledes DETERMINISTISK av den kanoniske
+// seed-kilden (navn/opprinnelse i seed-data.js) — ingen nye varer, ingen
+// endrede priser:
+//   fisk_sjomat: art (navn før komma/parentes), villfanget (fra opprinnelse),
+//                fangstomrade (sted i opprinnelse), fangstdato (relativ —
+//                settes i SQL som current_date - 2, fersk ved hver reseed)
+//   honning:     geografisk_opphav = opprinnelse (gårds-/stedsangivelse)
+//   egg:         vektklasse fra navnet (str. L/M, blandet → Blandet str.,
+//                ellers Usortert) + opprinnelsesland Norge
+//   gronnsaker/frukt_baer: opprinnelsesland Norge (alle seed-varer er norske)
+//   øvrige kategorier: ingen §5-matrise ennå (byggespec §10) → null
+// ============================================================
+function juridiskStatusFor(p) {
+	switch (p.kategori) {
+		case "fisk_sjomat": {
+			const art = p.navn.split(/[,(]/)[0].trim();
+			const villfanget = /villfanget/i.test(p.opprinnelse || "");
+			const fangstomrade = (p.opprinnelse || "").split(",")[0].trim();
+			// fangstdato er relativ (som holdbarhet i RPC-kallet) → SQL-uttrykk.
+			return {
+				sql: `${sqlJsonb({ art, villfanget, fangstomrade })} || jsonb_build_object('fangstdato', (current_date - 2)::text)`,
+			};
+		}
+		case "honning":
+			return { sql: sqlJsonb({ geografisk_opphav: p.opprinnelse }) };
+		case "egg": {
+			let vektklasse = "Usortert";
+			if (/blandet/i.test(p.navn)) vektklasse = "Blandet str.";
+			else if (/\bL\b/.test(p.navn)) vektklasse = "L";
+			else if (/\bM\b/.test(p.navn)) vektklasse = "M";
+			return { sql: sqlJsonb({ vektklasse, opprinnelsesland: "Norge" }) };
+		}
+		case "gronnsaker":
+		case "frukt_baer":
+			return { sql: sqlJsonb({ opprinnelsesland: "Norge" }) };
+		default:
+			return { sql: "null" };
+	}
+}
+
+// ============================================================
+// 0c. Verifikasjonsmetadata (0014) — {ordning, ekstern_id, verifisert_dato}
+// per produsent, lest av Product/Offer JSON-LD (kanon §3/§17, WEB-T06).
+// Alle produsenter: KSL-egenrevisjon som status 'selvdeklarert' (ikke
+// register-verifisert — skilles eksplisitt fra 'verifisert', kanon §3).
+// Ole (Huseby Gård): Debio-demo som 'verifisert' (økologiske egg-varer) slik
+// at begge statusene finnes i datasettet. ekstern_id er tydelig DEMO-merket.
+// ============================================================
+function verifikasjonerFor(nokkel) {
+	const rader = [
+		{
+			ordning: "ksl",
+			ekstern_id: `KSL-DEMO-${nokkel.toUpperCase()}`,
+			status: "selvdeklarert",
+			kilde_url: null,
+			dato_sql: "(current_date - 30)",
+		},
+	];
+	if (nokkel === "ole") {
+		rader.push({
+			ordning: "debio",
+			ekstern_id: "DEBIO-DEMO-963",
+			status: "verifisert",
+			kilde_url: "https://debio.no",
+			dato_sql: "(current_date - 90)",
+		});
+	}
+	return rader;
+}
+
+// ============================================================
+// 1. Les bilde-metadata (fil → attribusjon)
+// ============================================================
+const metaPerFil = new Map();
+for (const linje of fs.readFileSync(META_FIL, "utf8").split("\n")) {
+	if (!linje.trim()) continue;
+	const m = JSON.parse(linje);
+	metaPerFil.set(m.fil, m);
+}
+
+// ============================================================
+// 2. Koble hvert produkt til bildefil (samme tellelogikk som
+//    hent-seed-bilder.js: per-kategori teller i PRODUKTER-rekkefølge)
+// ============================================================
+const teller = {};
+const bildePerProdukt = new Map(); // `${produsent_nokkel}|${navn}` → {relFil, lagringssti, meta}
+const manglendeFiler = [];
+for (const p of PRODUKTER) {
+	teller[p.kategori] = (teller[p.kategori] || 0) + 1;
+	const slug = lagSlug(p.navn, teller[p.kategori]);
+	const filNavn = `${slug}.jpg`;
+	const relFil = `./assets/seed/${p.kategori}/${filNavn}`;
+	const diskSti = path.join(ASSETS_DIR, p.kategori, filNavn);
+	if (!fs.existsSync(diskSti)) {
+		manglendeFiler.push(diskSti);
+		continue;
+	}
+	bildePerProdukt.set(`${p.produsent_nokkel}|${p.navn}`, {
+		lagringssti: `${p.kategori}/${filNavn}`,
+		meta: metaPerFil.get(relFil) || null,
+	});
+}
+if (manglendeFiler.length > 0) {
+	console.error(
+		`[generer-seed] FEIL: ${manglendeFiler.length} forventede bildefiler mangler i ${ASSETS_DIR}:`,
+	);
+	for (const f of manglendeFiler.slice(0, 10)) console.error(`  - ${f}`);
+	process.exit(1);
+}
+
+// ============================================================
+// 3. Bygg SQL
+// ============================================================
+const KARI = AUTH_BRUKERE.find((b) => b.nokkel === "kari");
+const authPerNokkel = new Map(AUTH_BRUKERE.map((b) => [b.nokkel, b]));
+
+// Lesbart stedsnavn (0015 produsent.sted). Kilde: produsent-tilordningstabellen
+// i Kortreist_Seed_varer.md («Huseby Gård (Ole) — Husebyveien 70, 3280 Tjølling»).
+// De syntetiske produsentene har ikke dokumentert sted → null (porteres trofast).
+const STED_PER_NOKKEL = { ole: "Tjølling" };
+
+const linjer = [];
+function ut(s) {
+	linjer.push(s);
+}
+
+ut(`-- supabase/seed.sql — GENERERT av scripts/generer-seed-sql.js (WEB-T00).
+-- IKKE rediger for hånd — regenerer med: node scripts/generer-seed-sql.js
+--
+-- Gjenskaper appens seed-datasett LOKALT (samme som hosted instans):
+--   * ${PRODUKTER.length} produkter i ${Object.keys(teller).length} kategorier (Kortreist_Seed_varer.md / spec/04-seed-varer.md)
+--   * ${PRODUSENTER.length} produsenter: Huseby Gård (ole@bonde.no) + 5 syntetiske *@seed.kortreist.test
+--   * kunde kari@kunde.no
+--   * 1 parti per produkt via DB-RPC pakk_signer_hendelse_a (Hendelse A: parti +
+--     sporingspost + HACCP + salgsbilag-mal atomisk) — klasse A/B/E + rescue_story
+--   * produkt.bilde_url → delt Storage-bucket «${STORAGE_BUCKET}» (seedes automatisk fra
+--     apps/mobil/assets/seed via supabase/seed-bilder, config.toml [storage.buckets.${STORAGE_BUCKET}])
+--
+-- KUN LOKAL UTVIKLING: kjøres av \`supabase db reset\` (config.toml [db.seed]).
+-- Passordet under er et lokalt test-fixture (scripts/lokal-forsokspersoner.js),
+-- IKKE hosted-passordet. Idempotensvakt: hopper over alt hvis ole@bonde.no finnes.
+
+do $seed$
+begin
+  -- Idempotensvakt: kjør aldri dobbelt (og aldri mot en database som allerede
+  -- har forsøkspersonene — f.eks. hosted).
+  if exists (select 1 from auth.users where email = 'ole@bonde.no') then
+    raise notice '[seed] ole@bonde.no finnes allerede — hopper over seeding';
+    return;
+  end if;
+
+  -- ==========================================================
+  -- 1. Forsøkspersoner: auth.users + auth.identities
+  --    (trigger trg_handle_new_auth_user oppretter public.bruker)
+  -- ==========================================================
+  insert into auth.users (
+    instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+    raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+    confirmation_token, recovery_token, email_change_token_new, email_change
+  ) values`);
+
+const userRows = AUTH_BRUKERE.map(
+	(b) =>
+		`    ('00000000-0000-0000-0000-000000000000', '${b.auth_uuid}', 'authenticated', 'authenticated', ${sqlStr(b.epost)}, extensions.crypt(${sqlStr(LOKAL_TEST_PASSORD)}, extensions.gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now(), '', '', '', '')`,
+);
+ut(userRows.join(",\n") + ";");
+
+ut(`
+  insert into auth.identities (
+    provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at
+  ) values`);
+const identRows = AUTH_BRUKERE.map(
+	(b) =>
+		`    ('${b.auth_uuid}', '${b.auth_uuid}', ${sqlJsonb({
+			sub: b.auth_uuid,
+			email: b.epost,
+			email_verified: true,
+			phone_verified: false,
+		})}, 'email', now(), now(), now())`,
+);
+ut(identRows.join(",\n") + ";");
+
+ut(`
+  -- Roller + er_seed på bruker-radene (speiler seed.js: sett_min_rolle + er_seed)`);
+for (const b of AUTH_BRUKERE) {
+	ut(
+		`  update public.bruker set rolle = ${sqlTextArray(b.roller)}, er_seed = ${b.er_seed} where auth_user_id = '${b.auth_uuid}';`,
+	);
+}
+
+// ----------------------------------------------------------
+// Per produsent: produsent-rad + produkter + partier via RPC
+// ----------------------------------------------------------
+const olePartiplan = { syltetoy: [], frukt_baer: [], reddet: [] };
+
+for (const meta of PRODUSENTER) {
+	const auth = authPerNokkel.get(meta.nokkel);
+	if (!auth) {
+		console.error(
+			`[generer-seed] FEIL: produsent-nøkkel «${meta.nokkel}» mangler i lokal-forsokspersoner.js`,
+		);
+		process.exit(1);
+	}
+	if (auth.epost !== meta.epost) {
+		console.error(
+			`[generer-seed] FEIL: e-post-avvik for «${meta.nokkel}»: ${auth.epost} ≠ ${meta.epost}`,
+		);
+		process.exit(1);
+	}
+	const produsentId = detUuid(`produsent:${meta.nokkel}`);
+	const sted = STED_PER_NOKKEL[meta.nokkel] ?? null;
+
+	ut(`
+  -- ==========================================================
+  -- Produsent: ${meta.navn} (${meta.nokkel} → ${meta.epost})
+  -- ==========================================================
+  perform set_config('request.jwt.claims', ${sqlStr(
+		JSON.stringify({ sub: auth.auth_uuid, role: "authenticated" }),
+	)}, false);
+
+  insert into public.produsent (
+    id, bruker_id, navn, historie, tags, er_seed,
+    mattilsynet_registrert, kvalitetsklasse_tillatelser, status, sted
+  ) values (
+    '${produsentId}',
+    (select id from public.bruker where auth_user_id = '${auth.auth_uuid}'),
+    ${sqlStr(meta.navn)},
+    ${sqlStr(meta.historie)},
+    ${sqlTextArray(meta.tags)},
+    ${meta.er_seed},
+    true,
+    '{A,B,E}'::text[],
+    'aktiv',
+    ${sqlNullableStr(sted)}
+  );`);
+
+	// Verifikasjonsmetadata (0014): {ordning, ekstern_id, verifisert_dato}
+	// per produsent — agent-lesbar attributtgraf (§3/§17, WEB-T06).
+	for (const v of verifikasjonerFor(meta.nokkel)) {
+		ut(`  insert into public.verifikasjonsmetadata (
+    id, eier_type, eier_id, ordning, ekstern_id, verifisert_dato, kilde_url, status
+  ) values (
+    '${detUuid(`verif:${meta.nokkel}:${v.ordning}`)}', 'produsent', '${produsentId}',
+    ${sqlStr(v.ordning)}, ${sqlStr(v.ekstern_id)}, ${v.dato_sql},
+    ${sqlNullableStr(v.kilde_url)}, ${sqlStr(v.status)}
+  );`);
+	}
+
+	const mineProdukter = PRODUKTER.filter(
+		(p) => p.produsent_nokkel === meta.nokkel,
+	);
+	for (let i = 0; i < mineProdukter.length; i++) {
+		const p = mineProdukter[i];
+		const produktId = detUuid(`produkt:${meta.nokkel}:${p.kategori}:${p.navn}`);
+		const bilde = bildePerProdukt.get(`${meta.nokkel}|${p.navn}`);
+		const bildeUrl = `${LOKAL_API_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${bilde.lagringssti}`;
+		const bildeMeta = {
+			kilde: "pexels",
+			er_demo: true,
+			fotograf: (bilde.meta && bilde.meta.fotograf) || "Ukjent",
+			fotograf_url: (bilde.meta && bilde.meta.fotograf_url) || null,
+			lisens: "Pexels",
+		};
+		const mengde = 10 + ((i * 3) % 21); // seed.js: oprettParti(..., indeks)
+		const pris = prisFor(p); // kaster hvis PRISER mangler oppslag
+		const temp = TEMP_SONE[p.kategori] || "kjøl";
+
+		const juridisk = juridiskStatusFor(p);
+		ut(`
+  -- ${p.navn} (${p.kategori}, ${pris} kr/${p.enhet})
+  insert into public.produkt (
+    id, produsent_id, navn, kategori, enhet, naering, allergener,
+    oppbevaring, opprinnelse, bilde_url, bilde_meta, juridisk_status
+  ) values (
+    '${produktId}', '${produsentId}', ${sqlStr(p.navn)}, ${sqlStr(p.kategori)}, ${sqlStr(p.enhet)},
+    ${sqlJsonb(p.naering || {})}, ${sqlTextArray(p.allergener || [])},
+    ${sqlNullableStr(p.oppbevaring ?? null)}, ${sqlNullableStr(p.opprinnelse ?? null)},
+    ${sqlStr(bildeUrl)}, ${sqlJsonb(bildeMeta)}, ${juridisk.sql}
+  );
+  perform public.pakk_signer_hendelse_a(
+    '${produktId}'::uuid, 'A', ${mengde}, 'produsent',
+    (current_date + 90), ${pris}, ${sqlStr(temp)}, 'seed', 0.150, null
+  );`);
+
+		// Klasseplan for Ole (samme utvalg som seed.js settOleKvalitetsklasser).
+		if (meta.nokkel === "ole") {
+			if (p.kategori === "reddet_mat") {
+				olePartiplan.reddet.push({ produktId, rescue_story: p.rescue_story });
+			} else if (
+				p.kategori === "syltetoy_konserves" &&
+				olePartiplan.syltetoy.length < 3
+			) {
+				olePartiplan.syltetoy.push(produktId);
+			} else if (
+				p.kategori === "frukt_baer" &&
+				olePartiplan.frukt_baer.length < 3
+			) {
+				olePartiplan.frukt_baer.push(produktId);
+			}
+		}
+	}
+}
+
+// ----------------------------------------------------------
+// Oles kvalitetsklasser (seed.js settOleKvalitetsklasser):
+// reddet mat → E + rescue_story; 3 syltetøy + 3 frukt/bær → B; resten A.
+// ----------------------------------------------------------
+ut(`
+  -- ==========================================================
+  -- Oles kvalitetsklasser (klasse E for reddet mat, B for 3+3, A ellers)
+  -- ==========================================================`);
+for (const r of olePartiplan.reddet) {
+	ut(
+		`  update public.parti set kvalitetsklasse = 'E', rescue_story = ${sqlStr(r.rescue_story)} where produkt_id = '${r.produktId}';`,
+	);
+}
+const bListe = [...olePartiplan.syltetoy, ...olePartiplan.frukt_baer];
+ut(
+	`  update public.parti set kvalitetsklasse = 'B' where produkt_id in (${bListe.map((id) => `'${id}'`).join(", ")});`,
+);
+
+// Rabatt-referanse (0017/WEB-T06): klasse B/E er ukurant/reddet — selges med
+// rabatt mot ordinær pris (kanon §3 Parti: «Klasse 2 (ukurant) → rabatt …
+// driver matsvinn-motoren»). ordinaer_pris = pris/0,75 → 25 % utledet rabatt
+// i core (rabattProsent). Klasse A beholder null (ingen rabattvisning).
+ut(`
+  -- Ordinær pris (rabatt-referanse) for ukurant/reddet (klasse B/E)
+  update public.parti
+     set ordinaer_pris = round(pris_grunnlag / 0.75, 2)
+   where kvalitetsklasse in ('B', 'E') and pris_grunnlag is not null;`);
+
+ut(`
+  -- Rydd auth-kontekst etter seeding.
+  perform set_config('request.jwt.claims', '', false);
+
+  raise notice '[seed] OK: % produkter, % produsenter, % forsøkspersoner',
+    (select count(*) from public.produkt),
+    (select count(*) from public.produsent),
+    (select count(*) from public.bruker);
+end
+$seed$;
+`);
+
+// ============================================================
+// 4. Skriv fil + oppsummering
+// ============================================================
+const sql = linjer.join("\n");
+if (sql.includes("$seed$", sql.indexOf("$seed$") + 6)) {
+	// kun sanity: dollar-quoting kan ikke kollidere med innholdet
+	const forekomster = sql.split("$seed$").length - 1;
+	if (forekomster !== 2) {
+		console.error(
+			`[generer-seed] FEIL: dollar-quote-tag $seed$ forekommer ${forekomster} ganger (forventet 2)`,
+		);
+		process.exit(1);
+	}
+}
+fs.writeFileSync(UT_FIL, sql);
+
+const perKategori = {};
+for (const p of PRODUKTER)
+	perKategori[p.kategori] = (perKategori[p.kategori] || 0) + 1;
+
+console.log(`[generer-seed] skrev ${UT_FIL}`);
+console.log(
+	`[generer-seed] ${PRODUKTER.length} produkter, ${PRODUSENTER.length} produsenter + kari, bucket «${STORAGE_BUCKET}»`,
+);
+for (const [kat, n] of Object.entries(perKategori))
+	console.log(`[generer-seed]   ${kat}: ${n}`);
+console.log(
+	`[generer-seed] klasse-plan: E=${olePartiplan.reddet.length}, B=${bListe.length}, A=${PRODUKTER.length - olePartiplan.reddet.length - bListe.length}`,
+);
+console.log(`[generer-seed] kari: ${KARI.epost} (rolle forbruker)`);

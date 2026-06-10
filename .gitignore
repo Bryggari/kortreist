@@ -51,3 +51,8 @@ byggepakke/_arbeid/dogfood-skjermbilder/
 
 # Pexels-seed-bilder (kan gjenskapes via scripts/hent-bilder-huseby.js)
 byggepakke/assets/seed/
+
+# Monorepo (WEB-T01): kortreist.store
+**/.turbo/
+kortreist.store/apps/mobil/assets/seed/
+kortreist.store/supabase/.temp/

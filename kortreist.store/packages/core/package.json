@@ -1,0 +1,42 @@
+{
+	"name": "@kortreist/core",
+	"version": "0.1.0",
+	"private": true,
+	"description": "Felles base for Kortreist: domenelogikk og adaptere delt av apps/mobil og apps/web (kanon §18). TypeScript-kilde transpileres av konsumerende bundler (Metro / Next).",
+	"exports": {
+		"./package.json": "./package.json",
+		"./web/*": "./web/*.ts",
+		"./*": "./*.ts"
+	},
+	"dependencies": {
+		"@supabase/supabase-js": "^2.45.0",
+		"qrcode": "^1.5.4"
+	},
+	"peerDependencies": {
+		"@react-native-async-storage/async-storage": "*",
+		"expo-image-picker": "*",
+		"react": "*",
+		"react-native": "*",
+		"react-native-url-polyfill": "*"
+	},
+	"peerDependenciesMeta": {
+		"@react-native-async-storage/async-storage": {
+			"optional": true
+		},
+		"expo-image-picker": {
+			"optional": true
+		},
+		"react": {
+			"optional": true
+		},
+		"react-native": {
+			"optional": true
+		},
+		"react-native-url-polyfill": {
+			"optional": true
+		}
+	},
+	"devDependencies": {
+		"@types/qrcode": "^1.5.6"
+	}
+}

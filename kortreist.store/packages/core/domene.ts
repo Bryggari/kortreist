@@ -1,0 +1,466 @@
+// domene.ts — REGLER oppå genererte typer (kanon §18.1.3/§18.4-G4/§18.5, WEB-T32).
+//
+// `db.types.ts` (output fra `supabase gen types typescript --local`) er ENESTE
+// type-sannhet for DB-form. Denne fila definerer kun:
+//   1. Rad-alias re-eksportert fra db.types (ingen håndskrevne felt-lister).
+//   2. Verdiregler som speiler DB CHECK-constraints (drift-testes mot pg_constraint
+//      i scripts/verify-WEB-T32.js — endres en CHECK i migrasjon, feiler gaten).
+//   3. Typede aksessorer over jsonb (produkt.juridisk_status, kanon §18.3/§5).
+//   4. Visnings-/read-model-typer AVLEDET av rad-typene via Pick/NonNullable/
+//      indexed access (§18.3: lat/lon, slug, kort_historie, region = core-avledning).
+//   5. Forretningsregler: MVA, kjøpbar mengde, pris, rabatt, ordreutkast, etiketter.
+//
+// Tidligere håndskrevne web-typer (apps/web domene.ts → core/web/domene.ts) er
+// pensjonert hit. Begge kanaler (app + web) importerer fra @kortreist/core.
+
+import type { Json, Tables } from "./db.types";
+
+// ------------------------------------------------------------------
+// 1. Type-kilde: re-eksport fra genererte typer
+// ------------------------------------------------------------------
+
+export type {
+	Database,
+	Enums,
+	Json,
+	Tables,
+	TablesInsert,
+	TablesUpdate,
+} from "./db.types";
+
+export type BrukerRad = Tables<"bruker">;
+export type ProdusentRad = Tables<"produsent">;
+export type ProduktRad = Tables<"produkt">;
+export type PartiRad = Tables<"parti">;
+export type KurvRad = Tables<"kurv">;
+export type ReservasjonRad = Tables<"reservasjon">;
+export type OrdreRad = Tables<"ordre">;
+export type OrdrelinjeRad = Tables<"ordrelinje">;
+export type AnmeldelseRad = Tables<"anmeldelse">;
+export type NedslagsfeltRad = Tables<"nedslagsfelt">;
+export type SporingspostRad = Tables<"sporingspost">;
+export type VerifikasjonsmetadataRad = Tables<"verifikasjonsmetadata">;
+
+// ------------------------------------------------------------------
+// 2. Verdiregler — speiler DB CHECK-constraints (én liste per constraint)
+//    Kilde: supabase/migrations (0001, 0009, 0014). Runtime-drift-test i
+//    verify-WEB-T32.js sammenligner listene mot pg_constraint.
+// ------------------------------------------------------------------
+
+/** produkt_kategori_check (0009): 13 kanoniske kategorier. */
+export const KATEGORIER = [
+	"gronnsaker",
+	"frukt_baer",
+	"egg",
+	"honning",
+	"fisk_sjomat",
+	"kjott",
+	"meieri_ost",
+	"bakst_korn",
+	"syltetoy_konserves",
+	"drikke",
+	"palegg_spekevarer",
+	"urter_krydder",
+	"reddet_mat",
+] as const;
+export type Kategori = (typeof KATEGORIER)[number];
+
+/** produkt_enhet_check (0009). */
+export const ENHETER = ["kg", "stk", "l", "ml", "g"] as const;
+export type Enhet = (typeof ENHETER)[number];
+
+/** parti_kvalitetsklasse_check (0009): 1_kurant/2_ukurant (M0) + A/B/E (M3). */
+export const KVALITETSKLASSER = [
+	"1_kurant",
+	"2_ukurant",
+	"A",
+	"B",
+	"E",
+] as const;
+export type Kvalitetsklasse = (typeof KVALITETSKLASSER)[number];
+
+/** parti_selger_av_rekord_check (0001) — styrer MVA/bilag per linje (§7). */
+export const SELGERE_AV_REKORD = ["produsent", "kortreist"] as const;
+export type SelgerAvRekord = (typeof SELGERE_AV_REKORD)[number];
+
+/** parti_status_check (0001). */
+export const PARTI_STATUSER = [
+	"pakket",
+	"i_transport",
+	"levert",
+	"utsolgt",
+	"kassert",
+] as const;
+export type PartiStatus = (typeof PARTI_STATUSER)[number];
+
+/** ordrelinje_linjetype_check (0001). */
+export const LINJETYPER = ["vare", "levering", "provisjon"] as const;
+export type Linjetype = (typeof LINJETYPER)[number];
+
+/** sporingspost_hendelse_check (0001). */
+export const SPORING_HENDELSER = [
+	"pakket",
+	"i_bil",
+	"levert",
+	"mottatt",
+] as const;
+export type SporingHendelseType = (typeof SPORING_HENDELSER)[number];
+
+/** verifikasjonsmetadata_status_check (0014). */
+export const VERIFIKASJON_STATUSER = [
+	"verifisert",
+	"selvdeklarert",
+	"utlopt",
+] as const;
+export type VerifikasjonStatus = (typeof VERIFIKASJON_STATUSER)[number];
+
+/** verifikasjonsmetadata_ordning_check (0014). */
+export const ORDNINGER = [
+	"debio",
+	"nyt_norge",
+	"beskyttet_betegnelse",
+	"ksl",
+	"annet",
+] as const;
+export type Ordning = (typeof ORDNINGER)[number];
+
+// MVA per linjetype (§7): vare 15 %, tjeneste (levering/provisjon) 25 %.
+export const MVA_VARE = 0.15;
+export const MVA_TJENESTE = 0.25;
+
+// ------------------------------------------------------------------
+// 3. Typet aksessor over produkt.juridisk_status (jsonb, §18.3/§5)
+//    Lovpålagt kategori-merking bor i jsonb — IKKE i typede kolonner.
+// ------------------------------------------------------------------
+
+export type JuridiskStatusFelter = {
+	/** Prosa-form (0018-cast pakket gammel text som {"tekst": …}). */
+	tekst?: string;
+	art?: string; // fisk
+	fangstomrade?: string; // fisk
+	villfanget?: boolean; // fisk
+	fangstdato?: string; // fisk
+	opprinnelsesland?: string; // frukt/grønt/bær/egg
+	geografisk_opphav?: string; // honning
+	vektklasse?: string; // egg (kvalitets-/vektklasse) + fisk (vektklasse, valgfri)
+};
+
+/** Les typede merkingsfelter ut av produkt.juridisk_status (jsonb). */
+export function juridiskStatus(
+	p: Pick<ProduktRad, "juridisk_status">,
+): JuridiskStatusFelter {
+	const js = p.juridisk_status;
+	if (typeof js === "string") return { tekst: js };
+	if (js === null || js === undefined || typeof js !== "object") return {};
+	if (Array.isArray(js)) return {};
+	const o = js as { [felt: string]: Json | undefined };
+	const str = (felt: string): string | undefined =>
+		typeof o[felt] === "string" ? (o[felt] as string) : undefined;
+	return {
+		tekst: str("tekst"),
+		art: str("art"),
+		fangstomrade: str("fangstomrade"),
+		villfanget: typeof o.villfanget === "boolean" ? o.villfanget : undefined,
+		fangstdato: str("fangstdato"),
+		opprinnelsesland: str("opprinnelsesland"),
+		geografisk_opphav: str("geografisk_opphav"),
+		vektklasse: str("vektklasse"),
+	};
+}
+
+// ------------------------------------------------------------------
+// 4. Visnings-/read-model-typer — avledet av rad-typene (§18.3)
+//    Hvert DB-felt henter typen sin via Pick/NonNullable/indexed access fra
+//    db.types; kun §18.3-avledninger (slug, lat/lon, kort_historie, region,
+//    visningsnavn) er egne felter. NonNullable = visningsgaranti (katalogen
+//    viser bare komplette rader); innsnevring `Union & Rad["felt"]` binder
+//    verdiregel til generert kolonnetype.
+// ------------------------------------------------------------------
+
+/** Read-model over verifikasjonsmetadata-tabellen (0014). */
+export type Verifikasjon = {
+	/** Visningsnavn for ordningen (avledning av VerifikasjonsmetadataRad["ordning"]). */
+	ordning: VerifikasjonsmetadataRad["ordning"];
+	ekstern_id?: VerifikasjonsmetadataRad["ekstern_id"];
+	verifisert_dato?: VerifikasjonsmetadataRad["verifisert_dato"];
+	status: VerifikasjonStatus & VerifikasjonsmetadataRad["status"];
+};
+
+export type Produsent = Pick<ProdusentRad, "id" | "navn"> & {
+	// Persondata-felter (0023/WEB-T34): basistabellen er lukket for katalogen —
+	// offentlig lesing går via `produsent_katalog`-viewet UTEN disse feltene.
+	// Optional = kun satt i eier-/admin-kontekst, aldri i offentlig katalog.
+	mattilsynet_registrert?: ProdusentRad["mattilsynet_registrert"];
+	orgnr?: ProdusentRad["orgnr"];
+	kontaktperson?: ProdusentRad["kontaktperson"];
+	matrikkel?: ProdusentRad["matrikkel"];
+	reko_ring?: ProdusentRad["reko_ring"];
+	grunnlagt?: ProdusentRad["grunnlagt"];
+	sted: NonNullable<ProdusentRad["sted"]>;
+	bilde_url: NonNullable<ProdusentRad["bilde_url"]>;
+	historie: NonNullable<ProdusentRad["historie"]>;
+	// §18.3 core-avledninger (ikke DB-kolonner):
+	slug: string; // deterministisk slugify(id, navn), stabil SEO-URL
+	region: string; // utledet av nedslagsfelt (produsent.nedslagsfelt_id → nedslagsfelt.region)
+	lat: number; // ST_Y(lokasjon_geo)
+	lon: number; // ST_X(lokasjon_geo)
+	kort_historie: string; // sammendrag/trunkering av historie
+	verifikasjoner: Verifikasjon[]; // read-model over verifikasjonsmetadata
+};
+
+export type Produkt = Pick<
+	ProduktRad,
+	"id" | "produsent_id" | "navn" | "allergener"
+> & {
+	kategori: Kategori & ProduktRad["kategori"];
+	enhet: Enhet & ProduktRad["enhet"];
+	beskrivelse: NonNullable<ProduktRad["beskrivelse"]>;
+	opphavshistorie: NonNullable<ProduktRad["opphavshistorie"]>;
+	bilde_url: NonNullable<ProduktRad["bilde_url"]>;
+	produksjonsmetode?: ProduktRad["produksjonsmetode"];
+} & JuridiskStatusFelter; // flatet ut av juridisk_status (jsonb) via juridiskStatus()
+
+export type Parti = Pick<
+	PartiRad,
+	| "id"
+	| "produkt_id"
+	| "mengde_tilgjengelig"
+	| "mengde_reservert"
+	| "sporings_id"
+	| "proveny_andel"
+> & {
+	kvalitetsklasse: Kvalitetsklasse & PartiRad["kvalitetsklasse"];
+	selger_av_rekord: SelgerAvRekord & PartiRad["selger_av_rekord"];
+	status: PartiStatus & PartiRad["status"];
+	hoste_pakkedato: NonNullable<PartiRad["hoste_pakkedato"]>;
+	holdbarhet: NonNullable<PartiRad["holdbarhet"]>;
+	pris_grunnlag: NonNullable<PartiRad["pris_grunnlag"]>;
+	hentested: NonNullable<PartiRad["hentested"]>;
+	ordinaer_pris?: PartiRad["ordinaer_pris"];
+	// §18.3 core-avledninger: lat/lon fra parti.lokasjon_geo
+	hentested_lat: number;
+	hentested_lon: number;
+};
+
+/**
+ * Katalog-read-model: ett kjøpbart parti beriket med produkt + produsent
+ * (§18.3). Felles form for begge kanaler — assembleres av core/web/db.ts
+ * fra Supabase (mock-assemblering i core/web/data.ts er pensjonert som
+ * datakilde for /butikk, kanon §18.5).
+ */
+export type BeriketParti = {
+	parti: Parti;
+	produkt: Produkt;
+	produsent: Produsent;
+};
+
+/** Read-model over anmeldelse-tabellen (0019). verifisert_kjoper er DB-utledet. */
+export type Anmeldelse = Pick<
+	AnmeldelseRad,
+	"id" | "rating" | "verifisert_kjoper"
+> & {
+	tekst: NonNullable<AnmeldelseRad["tekst"]>;
+	// Avledninger: visningsnavn (join bruker) og dato (formattert opprettet).
+	navn: string;
+	dato: string;
+};
+
+/** Én hendelse i chain-of-custody — read-model over sporingspost (0001). */
+export type SporingHendelse = Pick<SporingspostRad, "sekvens"> & {
+	hendelse: SporingHendelseType & SporingspostRad["hendelse"];
+	tid_server: SporingspostRad["tid_server"];
+	// Avledninger: lesbart sted (geo i DB), temp-sone (parti.haccp_data), aktørnavn.
+	sted?: string;
+	temp_sone?: "ambient" | "kjøl" | "frys";
+	aktor?: string;
+};
+
+/** Aggregert sporings-read-model (poster + utledede nøkkeltall, §17). */
+export type Sporing = {
+	sporings_id: PartiRad["sporings_id"];
+	parti_id: SporingspostRad["parti_id"];
+	poster: SporingHendelse[];
+	kjolekjede_ubrutt: boolean; // utledet av haccp_data over alle poster
+	co2_spart_kg: number; // utledet (§17)
+	svinn_reddet_kg: number; // utledet (§17)
+};
+
+// ------------------------------------------------------------------
+// 5. Forretningsregler (uendret fra web-domene.ts — kun typene er pensjonert)
+// ------------------------------------------------------------------
+
+/** Kjøpbar mengde = tilgjengelig − reservert (§4.1). */
+export function kjopbarMengde(
+	p: Pick<PartiRad, "mengde_tilgjengelig" | "mengde_reservert">,
+): number {
+	return Math.max(0, p.mengde_tilgjengelig - p.mengde_reservert);
+}
+
+/** Pris inkl. 15 % mva per enhet (B2C-visning, §4.2). Avrundet til hel krone. */
+export function prisInklMva(prisGrunnlag: number): number {
+	return Math.round(prisGrunnlag * (1 + MVA_VARE));
+}
+
+/** Ukurant-rabatt i prosent, eller null hvis ingen ordinær pris satt. */
+export function rabattProsent(
+	p: Pick<Parti, "ordinaer_pris" | "pris_grunnlag">,
+): number | null {
+	if (!p.ordinaer_pris || p.ordinaer_pris <= p.pris_grunnlag) return null;
+	return Math.round((1 - p.pris_grunnlag / p.ordinaer_pris) * 100);
+}
+
+export type KurvLinje = { parti_id: PartiRad["id"]; mengde: number };
+
+export type OrdreLinjeUtkast = {
+	parti_id: PartiRad["id"];
+	produkt_navn: ProduktRad["navn"];
+	produsent_navn: ProdusentRad["navn"];
+	mengde: OrdrelinjeRad["mengde"];
+	enhetspris_eks_mva: OrdrelinjeRad["enhetspris"];
+	linjetype: Linjetype & OrdrelinjeRad["linjetype"];
+	selger_av_rekord: SelgerAvRekord & OrdrelinjeRad["selger_av_rekord"];
+	mva_sats: OrdrelinjeRad["mva_sats"];
+	linjebelop_inkl_mva: number; // utledning — ikke DB-kolonne
+};
+
+export type OrdreUtkast = {
+	linjer: OrdreLinjeUtkast[];
+	sum_varer_inkl_mva: number;
+	leveringsgebyr_inkl_mva: number;
+	mva_total: number;
+	total_inkl_mva: number;
+	avrunding_til_stiftelse: number;
+};
+
+/**
+ * Bygg ordreutkast med per-linje selger_av_rekord + mva_sats + linjebeløp (§7/§11).
+ * Pris-FORHÅNDSVISNING — selve ordreopprettelsen går alltid via DB-RPC (§18.1.4).
+ * Samme kontrakt som agent-flaten — web-checkout og senere MCP deler vei.
+ */
+export function byggOrdreUtkast(
+	linjer: {
+		parti: Pick<Parti, "id" | "pris_grunnlag" | "selger_av_rekord">;
+		produkt: Pick<Produkt, "navn">;
+		produsent: Pick<Produsent, "navn">;
+		mengde: number;
+	}[],
+	leveringsvalg: "henting" | "levering",
+): OrdreUtkast {
+	const ordrelinjer: OrdreLinjeUtkast[] = linjer.map(
+		({ parti, produkt, produsent, mengde }) => {
+			const enhetspris_eks_mva = parti.pris_grunnlag;
+			const linjebelop_eks = enhetspris_eks_mva * mengde;
+			const linjebelop_inkl_mva = Math.round(linjebelop_eks * (1 + MVA_VARE));
+			return {
+				parti_id: parti.id,
+				produkt_navn: produkt.navn,
+				produsent_navn: produsent.navn,
+				mengde,
+				enhetspris_eks_mva,
+				linjetype: "vare" as const,
+				selger_av_rekord: parti.selger_av_rekord,
+				mva_sats: MVA_VARE,
+				linjebelop_inkl_mva,
+			};
+		},
+	);
+
+	const sum_varer_inkl_mva = ordrelinjer.reduce(
+		(s, l) => s + l.linjebelop_inkl_mva,
+		0,
+	);
+
+	// Levering er en tjeneste (25 % mva). Henting = gratis.
+	const leveringsgebyr_eks = leveringsvalg === "levering" ? 79 : 0;
+	const leveringsgebyr_inkl_mva = Math.round(
+		leveringsgebyr_eks * (1 + MVA_TJENESTE),
+	);
+	if (leveringsgebyr_inkl_mva > 0) {
+		ordrelinjer.push({
+			parti_id: "levering",
+			produkt_navn: "Hjemlevering",
+			produsent_navn: "Kortreist",
+			mengde: 1,
+			enhetspris_eks_mva: leveringsgebyr_eks,
+			linjetype: "levering",
+			selger_av_rekord: "kortreist",
+			mva_sats: MVA_TJENESTE,
+			linjebelop_inkl_mva: leveringsgebyr_inkl_mva,
+		});
+	}
+
+	const sum_for_avrunding = sum_varer_inkl_mva + leveringsgebyr_inkl_mva;
+	// Frivillig avrunding opp til nærmeste krone → stiftelse (§7/§14-R6).
+	// (Beløpene er allerede hele kroner her, så avrunding = 0 i mock.)
+	const avrunding_til_stiftelse = 0;
+	const total_inkl_mva = sum_for_avrunding + avrunding_til_stiftelse;
+
+	const mva_varer = ordrelinjer
+		.filter((l) => l.linjetype === "vare")
+		.reduce(
+			(s, l) =>
+				s + l.linjebelop_inkl_mva - l.linjebelop_inkl_mva / (1 + MVA_VARE),
+			0,
+		);
+	const mva_tjeneste = leveringsgebyr_inkl_mva
+		? leveringsgebyr_inkl_mva - leveringsgebyr_inkl_mva / (1 + MVA_TJENESTE)
+		: 0;
+
+	return {
+		linjer: ordrelinjer,
+		sum_varer_inkl_mva,
+		leveringsgebyr_inkl_mva,
+		mva_total: Math.round(mva_varer + mva_tjeneste),
+		total_inkl_mva,
+		avrunding_til_stiftelse,
+	};
+}
+
+// ------------------------------------------------------------------
+// Etiketter (kategori-aksessorer) — visningsnavn for verdiregler
+// ------------------------------------------------------------------
+
+export const KATEGORI_ETIKETT: Record<Kategori, string> = {
+	gronnsaker: "Grønnsaker",
+	frukt_baer: "Frukt & bær",
+	egg: "Egg",
+	honning: "Honning",
+	fisk_sjomat: "Fisk & sjømat",
+	kjott: "Kjøtt",
+	meieri_ost: "Meieri & ost",
+	bakst_korn: "Bakst & korn",
+	syltetoy_konserves: "Syltetøy & konserves",
+	drikke: "Drikke",
+	palegg_spekevarer: "Pålegg & spekevarer",
+	urter_krydder: "Urter & krydder",
+	reddet_mat: "Reddet mat",
+};
+
+export const KLASSE_ETIKETT: Record<Kvalitetsklasse, string> = {
+	"1_kurant": "Klasse 1",
+	"2_ukurant": "Klasse 2 — ukurant",
+	A: "Klasse A",
+	B: "Klasse B",
+	E: "Reddet",
+};
+
+/** verifikasjonsmetadata_ordning_check (0014) — visningsnavn per ordning. */
+export const ORDNING_ETIKETT: Record<Ordning, string> = {
+	debio: "Debio",
+	nyt_norge: "Nyt Norge",
+	beskyttet_betegnelse: "Beskyttet betegnelse",
+	ksl: "KSL",
+	annet: "Annen ordning",
+};
+
+/** verifikasjonsmetadata_status_check (0014) — visningsnavn per status (§3: selvdeklarert skilles eksplisitt fra verifisert). */
+export const VERIFIKASJON_STATUS_ETIKETT: Record<VerifikasjonStatus, string> = {
+	verifisert: "Verifisert",
+	selvdeklarert: "Selvdeklarert",
+	utlopt: "Utløpt",
+};
+
+/** Visningsnavn for ordning fra DB-rad (string) — ukjent verdi vises som-er. */
+export function ordningEtikett(ordning: string): string {
+	return ORDNING_ETIKETT[ordning as Ordning] ?? ordning;
+}

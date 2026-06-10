@@ -1,0 +1,207 @@
+@import "tailwindcss";
+@config "../../tailwind.config.ts";
+
+/* ============================================================
+   Kortreist designtokens. Blokken under er GENERERT fra
+   packages/core/theme.ts (eneste token-kilde, kanon §16) av
+   packages/core/web/tokens-css.ts. Tailwind-utilities leser
+   variablene via tailwind.config.ts (@config over) — ingen
+   råverdier utenfor den genererte blokken.
+   ============================================================ */
+/* ===== GENERERT:TOKENS START — kilde: packages/core/theme.ts (generator: packages/core/web/tokens-css.ts) ===== */
+/* IKKE REDIGER FOR HÅND. Regenerer: node packages/core/web/tokens-css.ts --skriv */
+@theme {
+	/* — farge (theme.color), kanoniske tokens — */
+	--color-canvas: #FAF7F0;
+	--color-surface: #FFFFFF;
+	--color-subtle: #F1ECE1;
+	--color-border: #E3DCCC;
+	--color-border-strong: #D6CDBA;
+	--color-text-primary: #1E2A22;
+	--color-text-secondary: #5B635A;
+	--color-text-tertiary: #8A8F84;
+	--color-primary: #2F5D3A;
+	--color-primary-pressed: #264C30;
+	--color-on-primary: #FFFFFF;
+	--color-accent: #C2742D;
+	--color-accent-pressed: #A65F1F;
+	--color-success: #3B6D11;
+	--color-warning: #B8862F;
+	--color-error: #B23A2E;
+	--color-info: #2F5D3A;
+	--color-rating-star: #C2742D;
+	--color-badge-klasse2-bg: #EAEFE0;
+	--color-badge-klasse2-text: #3B5520;
+	--color-verifisert-bg: #E6EFE8;
+	--color-verifisert-text: #234C32;
+	--color-overlay: rgba(20,28,24,0.45);
+	/* — alias-utilities (etablert web-vokabular) → kanoniske tokens — */
+	--color-ink: var(--color-text-primary);
+	--color-ink-2: var(--color-text-secondary);
+	--color-ink-3: var(--color-text-tertiary);
+	--color-star: var(--color-rating-star);
+	--color-klasse2-bg: var(--color-badge-klasse2-bg);
+	--color-klasse2-text: var(--color-badge-klasse2-text);
+}
+
+:root {
+	/* — illustrasjon (theme.illustrasjon) — */
+	--ill-kart-mark: #E9EFE3;
+	--ill-kart-aker1: #D7E3C8;
+	--ill-kart-aker2: #C7D8B4;
+	--ill-kart-vann: #AFCBD4;
+	--ill-kategori-egg-fra: #F3E2B3;
+	--ill-kategori-egg-til: #E4C878;
+	--ill-kategori-honning-fra: #E8C062;
+	--ill-kategori-honning-til: #C2742D;
+	--ill-kategori-fisk-sjomat-fra: #9DC4C9;
+	--ill-kategori-fisk-sjomat-til: #3E6F78;
+	--ill-kategori-gronnsaker-fra: #A9C58A;
+	--ill-kategori-gronnsaker-til: #3B6D11;
+	--ill-kategori-frukt-baer-fra: #C97E84;
+	--ill-kategori-frukt-baer-til: #8E2C3B;
+	--ill-kategori-meieri-ost-fra: #EDE6D2;
+	--ill-kategori-meieri-ost-til: #C9B68C;
+	--ill-kategori-kjott-fra: #C98F6C;
+	--ill-kategori-kjott-til: #8A4B2E;
+	--ill-kategori-bakst-korn-fra: #E3C9A0;
+	--ill-kategori-bakst-korn-til: #A8763E;
+	--ill-kategori-syltetoy-konserves-fra: #D9A0A6;
+	--ill-kategori-syltetoy-konserves-til: #7E3B4C;
+	--ill-kategori-drikke-fra: #B7CFD6;
+	--ill-kategori-drikke-til: #4E7A8A;
+	--ill-kategori-palegg-spekevarer-fra: #D6A989;
+	--ill-kategori-palegg-spekevarer-til: #7E4B33;
+	--ill-kategori-urter-krydder-fra: #B9CDA0;
+	--ill-kategori-urter-krydder-til: #54702C;
+	--ill-kategori-reddet-mat-fra: #CBBF9A;
+	--ill-kategori-reddet-mat-til: #6E6233;
+	/* — eksterne brandfarger (theme.ekstern) — */
+	--ekstern-vipps: #FF5B24;
+	/* — typografi (theme.font) — */
+	--font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+	--font-serif: var(--font-garamond), ui-serif, Georgia, serif;
+	--text-display: 34px;
+	--text-h1: 26px;
+	--text-h2: 20px;
+	--text-h3: 17px;
+	--text-body: 16px;
+	--text-small: 13px;
+	--text-micro: 12px;
+	--text-min: 12px;
+	--font-weight-regular: 400;
+	--font-weight-medium: 500;
+	--font-weight-semibold: 600;
+	--leading-tight: 1.2;
+	--leading-normal: 1.5;
+	--leading-relaxed: 1.6;
+	/* — spacing 8pt-rutenett (theme.space) — */
+	--space-0: 0px;
+	--space-1: 4px;
+	--space-2: 8px;
+	--space-3: 12px;
+	--space-4: 16px;
+	--space-5: 24px;
+	--space-6: 32px;
+	--space-7: 48px;
+	/* — radius (theme.radius) — */
+	--radius-sm: 8px;
+	--radius-md: 12px;
+	--radius-lg: 16px;
+	--radius-pill: 999px;
+	/* — elevasjon (theme.elevation → box-shadow) — */
+	--shadow-none: none;
+	--shadow-sm: 0 2px 6px rgba(30, 42, 34, 0.06);
+	--shadow-md: 0 6px 16px rgba(30, 42, 34, 0.1);
+	/* — motion (theme.motion) — ALL varighet multipliseres med --motion-scalar (kanon §4) — */
+	--motion-scalar: 1;
+	--dur-instant: calc(0ms * var(--motion-scalar));
+	--dur-fast: calc(150ms * var(--motion-scalar));
+	--dur-enter: calc(225ms * var(--motion-scalar));
+	--dur-exit: calc(195ms * var(--motion-scalar));
+	--dur-standard: calc(300ms * var(--motion-scalar));
+	--dur-fullscreen: calc(375ms * var(--motion-scalar));
+	--dur-max: calc(400ms * var(--motion-scalar));
+	--ease-standard: cubic-bezier(0.4,0,0.2,1);
+	--ease-decelerate: cubic-bezier(0,0,0.2,1);
+	--ease-accelerate: cubic-bezier(0.4,0,1,1);
+	--ease-sharp: cubic-bezier(0.4,0,0.6,1);
+	/* — interaksjon (theme.touchTargetMin) — */
+	--touch-target-min: 44px;
+}
+
+/* prefers-reduced-motion (kanon §4/§7, WCAG): skalar 0 → all token-styrt
+   varighet kollapser til 0ms; global overstyring fanger resten (Tailwind-
+   utilities m.m.) slik at ingen bevegelse unnslipper skalaren. */
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--motion-scalar: 0;
+	}
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.001ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.001ms !important;
+		scroll-behavior: auto !important;
+	}
+}
+/* ===== GENERERT:TOKENS SLUTT ===== */
+
+/* —— håndskrevet basestil — kun token-referanser —— */
+html {
+	-webkit-text-size-adjust: 100%;
+}
+
+body {
+	background: var(--color-canvas);
+	color: var(--color-text-primary);
+	font-family: var(--font-sans);
+	font-size: var(--text-body);
+	line-height: var(--leading-normal);
+	-webkit-font-smoothing: antialiased;
+	text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+.serif {
+	font-family: var(--font-serif);
+	letter-spacing: -0.01em;
+}
+
+/* Synlig fokus-ring (WCAG 2.4.7) — beholdes for tastatur. */
+:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+	border-radius: 4px;
+}
+
+a {
+	color: inherit;
+	text-decoration: none;
+}
+
+/* Optimistisk respons / mykt innholds-løft — token-styrt og reduced-motion-
+   trygt: både varighet (--dur-enter) og avstand skaleres av --motion-scalar. */
+@keyframes kr-fade-up {
+	from {
+		opacity: 0;
+		transform: translateY(calc(8px * var(--motion-scalar)));
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+.kr-enter {
+	animation: kr-fade-up var(--dur-enter) var(--ease-decelerate) both;
+}
+
+.kr-container {
+	width: 100%;
+	max-width: 1120px;
+	margin-inline: auto;
+	padding-inline: 20px;
+}

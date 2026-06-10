@@ -1,0 +1,48 @@
+# CI drift-gate for genererte typer (kanon §18.4-G4, WEB-T32).
+# Feiler hvis committet packages/core/db.types.ts ≠ nygenerert mot lokal stack:
+# skjema (supabase/migrations) og typer kan ikke drive fra hverandre.
+# Kjøres KUN mot lokal stack i CI-runneren — aldri prod (--local er hardlåst
+# i scripts/check-types-drift.js).
+name: types-drift
+
+on:
+  push:
+    paths:
+      - "kortreist.store/supabase/migrations/**"
+      - "kortreist.store/packages/core/db.types.ts"
+      - "kortreist.store/scripts/check-types-drift.js"
+      - ".github/workflows/types-drift.yml"
+  pull_request:
+    paths:
+      - "kortreist.store/supabase/migrations/**"
+      - "kortreist.store/packages/core/db.types.ts"
+      - "kortreist.store/scripts/check-types-drift.js"
+      - ".github/workflows/types-drift.yml"
+
+defaults:
+  run:
+    working-directory: kortreist.store
+
+jobs:
+  types-drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: kortreist.store/pnpm-lock.yaml
+
+      - name: Installer avhengigheter
+        run: pnpm install --frozen-lockfile
+
+      - name: Start lokal Supabase-stack
+        run: pnpm exec supabase start
+
+      - name: Drift-gate — committet db.types.ts == nygenerert (db reset først)
+        run: node scripts/check-types-drift.js --reset

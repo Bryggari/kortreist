@@ -1,0 +1,8 @@
+# WEB-T28 — Seed-bilder inn (illustrasjonsfoto + attribusjon) [REVIDERT 2026-06-10: bilde_url i delt seed.sql, ikke data.ts]
+INPUT: byggepakke/assets/seed/** (140 Pexels-foto, _metadata.jsonl, ATTRIBUSJON.md); funcspec §4.2b; seed-varer §04; kanon §18.5 (én seed.sql, mock pensjoneres); KrBilde-konvensjon (/seed/ → illustrasjonsmerke, alt etablert i denne runden).
+OUTPUT: alle seed-produkter får bilde_url koblet til kategorimatchet seed-foto, skrevet til delt `supabase/seed.sql` (kanon §18.5 — én kilde, app+web likt). Bilder i delt Supabase Storage-bucket + URL (foretrukket, app+web deler kilde), fallback statiske assets. UI viser «Illustrasjonsfoto»-merke + attribusjon (ATTRIBUSJON.md publisert/lenket). Aldri presentert som ekte produktfoto. Bilde_url leses fra DB via core — ingen `data.ts`-mock som datakilde (§18.5/§10).
+OPPRETT/ENDRE: supabase/seed-storage + supabase/seed.sql (bilde_url på seed-produkter), apps/web/src/components/KrBilde.tsx (illustrasjonsmerke — finnes), apps/web/public/bilder/seed/ATTRIBUSJON.md, scripts/verify-WEB-T28.js.
+SCOPE-LÅS: KUN bilde-kobling + illustrasjonsmerke + attribusjon. IKKE ny bilde-opplasting i portal (egen flyt §4.7). Bruk eksisterende seed-bilder, ikke last ned nye.
+EVIDENSKRAV: E2.
+SELV-VERIFISERING: verify-WEB-T28.js: hvert seed-produkt har ikke-tom bilde_url som peker til eksisterende fil; produktside + katalog rendrer img (ikke SVG-fallback) for disse; «Illustrasjonsfoto»-merke til stede i DOM; ATTRIBUSJON.md tilgjengelig. Exit 0 kun hvis alle.
+ARGUS-MÅL: "Seed-produkter viser kategorimatchede Pexels-foto med tydelig illustrasjonsmerke og attribusjon, aldri som ekte produktbilde"

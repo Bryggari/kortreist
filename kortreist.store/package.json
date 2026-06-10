@@ -1,0 +1,21 @@
+{
+	"name": "kortreist-store",
+	"version": "0.1.0",
+	"private": true,
+	"packageManager": "pnpm@11.5.2",
+	"scripts": {
+		"build": "turbo run build",
+		"dev": "turbo run dev",
+		"lint": "turbo run lint",
+		"db:start": "supabase start",
+		"db:reset": "supabase db reset",
+		"db:stop": "supabase stop",
+		"gen:types": "node scripts/check-types-drift.js --skriv --reset",
+		"check:types-drift": "node scripts/check-types-drift.js"
+	},
+	"devDependencies": {
+		"pg": "^8.13.0",
+		"supabase": "^2.40.7",
+		"turbo": "^2.5.0"
+	}
+}

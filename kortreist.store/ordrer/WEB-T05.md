@@ -1,0 +1,8 @@
+# WEB-T05 — Katalog SSR (/butikk) + ItemList JSON-LD (= M7 start) [REVIDERT 2026-06-10: les via core+gen types fra DB, ikke mock; proveny/ordinaer_pris fra T31]
+INPUT: §6.3, funksjonsspec §4.1; design-kanon §5 (paginering, ikke infinite/karusell); packages/core/jsonld; kanon §18.5/§10 (data.ts-mock pensjonert — alle lesninger via core mot Supabase); genererte typer (T32, eneste type-kilde); `parti.proveny_andel`/`ordinaer_pris`/`hentested` (T31). Førstedata-task i W1: gater nedstrøms type-/data-tasks på gen types (T32) og skjema (T31).
+OUTPUT: server-rendret /butikk (data via core-DB-spørring, ikke mock) med filtre (kategori, klasse 1/2, nærhet, ukurant-rabatt mot `ordinaer_pris`), kort (produkt, gård+region, klasse, pris inkl. 15% mva, **enhetspris kr/kg|kr/L|kr/stk**, hentested/avstand, proveny-badge fra `proveny_andel`), paginering/«last mer». ItemList JSON-LD i dokumentet.
+OPPRETT/ENDRE: apps/web/app/butikk/page.tsx, apps/web/components/* (Kort, Filter, Merkelapp — fra tokens), packages/core/jsonld (ItemList), scripts/verify-WEB-T05.js.
+SCOPE-LÅS: KUN katalog-listing. IKKE produktside (T06), IKKE kurv. Ingen infinite scroll, ingen karusell.
+EVIDENSKRAV: E2.
+SELV-VERIFISERING: verify-WEB-T05.js: `curl /butikk` (UTEN JS) gir full HTML med varekort + gyldig ItemList JSON-LD (schema-validert); varedata kommer fra DB (samme antall/priser som app-katalog, ikke mock); pris vist inkl. 15% mva + enhetspris (kr/kg|kr/L|kr/stk) per kort; proveny-badge fra `proveny_andel` til stede; ingen infinite-scroll-markør. Exit 0 kun hvis curl-HTML inneholder DB-varedata + enhetspris + proveny + JSON-LD validerer.
+ARGUS-MÅL: "Katalog er server-rendret og curl-lesbar uten JS, med gyldig ItemList JSON-LD og priser inkl. 15% mva"

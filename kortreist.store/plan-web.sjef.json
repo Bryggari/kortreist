@@ -1,0 +1,391 @@
+{
+  "prosjekt": "Kortreist nettside — kortreist.store (web-markedsplass, adapter på samme backend)",
+  "spec": "spec/02-nettside-byggespec.md",
+  "design": "spec/01-design-system.md",
+  "tasks": [
+    {
+      "id": "WEB-T00",
+      "ordre_path": "ordrer/WEB-T00.md",
+      "verify_command": "node scripts/verify-WEB-T00.js",
+      "depends_on": [
+        "WEB-T01",
+        "WEB-T31"
+      ]
+    },
+    {
+      "id": "WEB-T01",
+      "ordre_path": "ordrer/WEB-T01.md",
+      "verify_command": "node scripts/verify-WEB-T01.js"
+    },
+    {
+      "id": "WEB-T02",
+      "ordre_path": "ordrer/WEB-T02.md",
+      "verify_command": "node scripts/verify-WEB-T02.js",
+      "depends_on": [
+        "WEB-T01"
+      ]
+    },
+    {
+      "id": "WEB-T03",
+      "ordre_path": "ordrer/WEB-T03.md",
+      "verify_command": "node scripts/verify-WEB-T03.js && node scripts/verify-design.js",
+      "depends_on": [
+        "WEB-T02"
+      ]
+    },
+    {
+      "id": "WEB-T04",
+      "ordre_path": "ordrer/WEB-T04.md",
+      "verify_command": "node scripts/verify-WEB-T04.js",
+      "depends_on": [
+        "WEB-T02"
+      ]
+    },
+    {
+      "id": "WEB-T05",
+      "ordre_path": "ordrer/WEB-T05.md",
+      "verify_command": "node scripts/verify-WEB-T05.js && node scripts/verify-design.js",
+      "depends_on": [
+        "WEB-T00",
+        "WEB-T03",
+        "WEB-T04",
+        "WEB-T31",
+        "WEB-T32"
+      ]
+    },
+    {
+      "id": "WEB-T06",
+      "ordre_path": "ordrer/WEB-T06.md",
+      "verify_command": "node scripts/verify-WEB-T06.js && node scripts/verify-design.js",
+      "depends_on": [
+        "WEB-T05",
+        "WEB-T31"
+      ]
+    },
+    {
+      "id": "WEB-T07",
+      "ordre_path": "ordrer/WEB-T07.md",
+      "verify_command": "node scripts/verify-WEB-T07.js && node scripts/verify-design.js",
+      "depends_on": [
+        "WEB-T05",
+        "WEB-T31"
+      ]
+    },
+    {
+      "id": "WEB-T08",
+      "ordre_path": "ordrer/WEB-T08.md",
+      "verify_command": "node scripts/verify-WEB-T08.js",
+      "depends_on": [
+        "WEB-T05"
+      ]
+    },
+    {
+      "id": "WEB-T09",
+      "ordre_path": "ordrer/WEB-T09.md",
+      "verify_command": "node scripts/verify-WEB-T09.js",
+      "depends_on": [
+        "WEB-T05"
+      ]
+    },
+    {
+      "id": "WEB-T10",
+      "ordre_path": "ordrer/WEB-T10.md",
+      "verify_command": "node scripts/verify-WEB-T10.js && node scripts/verify-design.js",
+      "depends_on": [
+        "WEB-T06"
+      ]
+    },
+    {
+      "id": "WEB-T11",
+      "ordre_path": "ordrer/WEB-T11.md",
+      "verify_command": "node scripts/verify-WEB-T11.js && node scripts/verify-design.js",
+      "depends_on": [
+        "WEB-T10"
+      ]
+    },
+    {
+      "id": "WEB-T12",
+      "ordre_path": "ordrer/WEB-T12.md",
+      "verify_command": "node scripts/verify-WEB-T12.js",
+      "depends_on": [
+        "WEB-T11"
+      ]
+    },
+    {
+      "id": "WEB-T13",
+      "ordre_path": "ordrer/WEB-T13.md",
+      "verify_command": "node scripts/verify-WEB-T13.js && node scripts/verify-design.js",
+      "depends_on": [
+        "WEB-T12"
+      ]
+    },
+    {
+      "id": "WEB-T14",
+      "ordre_path": "ordrer/WEB-T14.md",
+      "verify_command": "node scripts/verify-WEB-T14.js",
+      "depends_on": [
+        "WEB-T04"
+      ]
+    },
+    {
+      "id": "WEB-T15",
+      "ordre_path": "ordrer/WEB-T15.md",
+      "verify_command": "node scripts/verify-WEB-T15.js && node scripts/verify-design.js",
+      "depends_on": [
+        "WEB-T14"
+      ]
+    },
+    {
+      "id": "WEB-T16",
+      "ordre_path": "ordrer/WEB-T16.md",
+      "verify_command": "node scripts/verify-WEB-T16.js",
+      "depends_on": [
+        "WEB-T15"
+      ]
+    },
+    {
+      "id": "WEB-T17",
+      "ordre_path": "ordrer/WEB-T17.md",
+      "verify_command": "node scripts/verify-WEB-T17.js && node scripts/verify-design.js",
+      "depends_on": [
+        "WEB-T16"
+      ]
+    },
+    {
+      "id": "WEB-T18",
+      "ordre_path": "ordrer/WEB-T18.md",
+      "verify_command": "node scripts/verify-WEB-T18.js && node scripts/verify-design.js",
+      "depends_on": [
+        "WEB-T03"
+      ]
+    },
+    {
+      "id": "WEB-T19",
+      "ordre_path": "ordrer/WEB-T19.md",
+      "verify_command": "node scripts/verify-WEB-T19.js",
+      "depends_on": [
+        "WEB-T03"
+      ]
+    },
+    {
+      "id": "WEB-T20",
+      "ordre_path": "ordrer/WEB-T20.md",
+      "verify_command": "node scripts/verify-WEB-T20.js && node scripts/verify-design.js",
+      "depends_on": [
+        "WEB-T05"
+      ]
+    },
+    {
+      "id": "WEB-T21",
+      "ordre_path": "ordrer/WEB-T21.md",
+      "verify_command": "node scripts/verify-WEB-T21.js && node scripts/verify-design.js",
+      "depends_on": [
+        "WEB-T13"
+      ]
+    },
+    {
+      "id": "WEB-T22",
+      "ordre_path": "ordrer/WEB-T22.md",
+      "verify_command": "node scripts/verify-WEB-T22.js && node scripts/verify-design.js",
+      "depends_on": [
+        "WEB-T06"
+      ]
+    },
+    {
+      "id": "WEB-T23",
+      "ordre_path": "ordrer/WEB-T23.md",
+      "verify_command": "node scripts/verify-WEB-T23.js",
+      "depends_on": [
+        "WEB-T03"
+      ]
+    },
+    {
+      "id": "WEB-T24",
+      "ordre_path": "ordrer/WEB-T24.md",
+      "verify_command": "node scripts/verify-WEB-T24.js",
+      "depends_on": [
+        "WEB-T11"
+      ]
+    },
+    {
+      "id": "WEB-T25",
+      "ordre_path": "ordrer/WEB-T25.md",
+      "verify_command": "node scripts/verify-WEB-T25.js",
+      "depends_on": [
+        "WEB-T01",
+        "WEB-T31",
+        "WEB-T32"
+      ]
+    },
+    {
+      "id": "WEB-T26",
+      "ordre_path": "ordrer/WEB-T26.md",
+      "verify_command": "node scripts/verify-WEB-T26.js && node scripts/verify-design.js",
+      "depends_on": [
+        "WEB-T25",
+        "WEB-T05"
+      ]
+    },
+    {
+      "id": "WEB-T27",
+      "ordre_path": "ordrer/WEB-T27.md",
+      "verify_command": "node scripts/verify-WEB-T27.js && node scripts/verify-design.js",
+      "depends_on": [
+        "WEB-T25",
+        "WEB-T26",
+        "WEB-T05"
+      ]
+    },
+    {
+      "id": "WEB-T28",
+      "ordre_path": "ordrer/WEB-T28.md",
+      "verify_command": "node scripts/verify-WEB-T28.js",
+      "depends_on": [
+        "WEB-T05",
+        "WEB-T06"
+      ]
+    },
+    {
+      "id": "WEB-T29",
+      "ordre_path": "ordrer/WEB-T29.md",
+      "verify_command": "node scripts/verify-WEB-T29.js",
+      "depends_on": [
+        "WEB-T25",
+        "WEB-T31"
+      ]
+    },
+    {
+      "id": "WEB-T30",
+      "ordre_path": "ordrer/WEB-T30.md",
+      "verify_command": "node scripts/verify-WEB-T30.js && node scripts/verify-design.js",
+      "depends_on": [
+        "WEB-T25",
+        "WEB-T26",
+        "WEB-T18"
+      ]
+    },
+    {
+      "id": "WEB-T31",
+      "ordre_path": "ordrer/WEB-T31.md",
+      "verify_command": "node scripts/verify-WEB-T31.js",
+      "depends_on": [
+        "WEB-T01"
+      ]
+    },
+    {
+      "id": "WEB-T32",
+      "ordre_path": "ordrer/WEB-T32.md",
+      "verify_command": "node scripts/verify-WEB-T32.js && node scripts/check-types-drift.js",
+      "depends_on": [
+        "WEB-T31"
+      ]
+    },
+    {
+      "id": "WEB-T33",
+      "ordre_path": "ordrer/WEB-T33.md",
+      "verify_command": "node scripts/verify-WEB-T33.js && node scripts/verify-design.js",
+      "depends_on": [
+        "WEB-T31",
+        "WEB-T32",
+        "WEB-T06"
+      ]
+    },
+    {
+      "id": "WEB-T34",
+      "ordre_path": "ordrer/WEB-T34.md",
+      "verify_command": "node scripts/verify-WEB-T34.js",
+      "depends_on": [
+        "WEB-T31"
+      ]
+    },
+    {
+      "id": "WEB-T35",
+      "ordre_path": "ordrer/WEB-T35.md",
+      "verify_command": "node scripts/verify-WEB-T35.js && node scripts/verify-design.js",
+      "depends_on": [
+        "WEB-T06",
+        "WEB-T11",
+        "WEB-T31"
+      ]
+    },
+    {
+      "id": "WEB-T36",
+      "ordre_path": "ordrer/WEB-T36.md",
+      "verify_command": "node scripts/verify-WEB-T36.js && node scripts/verify-design.js",
+      "depends_on": [
+        "WEB-T11"
+      ]
+    },
+    {
+      "id": "WEB-T37",
+      "ordre_path": "ordrer/WEB-T37.md",
+      "verify_command": "node scripts/verify-WEB-T37.js && node scripts/verify-design.js",
+      "depends_on": [
+        "WEB-T10",
+        "WEB-T11"
+      ]
+    },
+    {
+      "id": "WEB-T38",
+      "ordre_path": "ordrer/WEB-T38.md",
+      "verify_command": "node scripts/verify-WEB-T38.js && node scripts/verify-design.js",
+      "depends_on": [
+        "WEB-T06",
+        "WEB-T10"
+      ]
+    },
+    {
+      "id": "WEB-T39",
+      "ordre_path": "ordrer/WEB-T39.md",
+      "verify_command": "node scripts/verify-WEB-T39.js && node scripts/verify-design.js",
+      "depends_on": [
+        "WEB-T11",
+        "WEB-T12"
+      ]
+    },
+    {
+      "id": "WEB-T40",
+      "ordre_path": "ordrer/WEB-T40.md",
+      "verify_command": "node scripts/verify-WEB-T40.js && node scripts/verify-design.js",
+      "depends_on": [
+        "WEB-T05",
+        "WEB-T06"
+      ]
+    },
+    {
+      "id": "WEB-T41",
+      "ordre_path": "ordrer/WEB-T41.md",
+      "verify_command": "node scripts/verify-WEB-T41.js && node scripts/verify-design.js",
+      "depends_on": [
+        "WEB-T05",
+        "WEB-T18"
+      ]
+    },
+    {
+      "id": "WEB-T42",
+      "ordre_path": "ordrer/WEB-T42.md",
+      "verify_command": "node scripts/verify-WEB-T42.js && node scripts/verify-design.js",
+      "depends_on": [
+        "WEB-T15"
+      ]
+    },
+    {
+      "id": "WEB-T43",
+      "ordre_path": "ordrer/WEB-T43.md",
+      "verify_command": "node scripts/verify-WEB-T43.js",
+      "depends_on": [
+        "WEB-T11",
+        "WEB-T12",
+        "WEB-T13"
+      ]
+    },
+    {
+      "id": "WEB-T44",
+      "ordre_path": "ordrer/WEB-T44.md",
+      "verify_command": "node scripts/verify-WEB-T44.js && node scripts/verify-design.js",
+      "depends_on": [
+        "WEB-T26"
+      ]
+    }
+  ]
+}
