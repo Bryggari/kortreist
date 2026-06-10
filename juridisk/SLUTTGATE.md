@@ -12,7 +12,7 @@ Statusbegreper: **VERIFISERT** = kjørt i denne økten med gjengitt resultat; **
 | **A5 Ingen hemmeligheter** | VERIFISERT | `grep -rnE 'SUPABASE_[A-Z_]*KEY|SECRET|TOKEN|eyJ[A-Za-z0-9]'` over juridisk/ + sidene: eneste treff er miljøvariabel-NAVN sitert fra kildekode i FAKTA.md:86 (ingen verdier). `.env*` er ikke lest eller sitert |
 | **A6 Bygg og render** | VERIFISERT | `pnpm exec tsc --noEmit -p apps/web` → exit 0. Dev-server på :3199: `/personvern`, `/vilkar`, `/tilgjengelighetserklaering` → HTTP 200, alle med UTKAST-merket i rendret HTML (grep-count 1 per side). Footer.tsx:32–34 lenker alle tre ruter |
 | **A7 UTKAST-merking** | VERIFISERT | Alle tre page.tsx + B1-notat + notater N1–N4 bærer «UTKAST — til juristgjennomgang» |
-| **A8 Leveransegate** | Kjørt 2026-06-10 (to runder); status og notater i `.argus/latest.md`. Justeringer fra runde 1 (full hash, fulle URL-er, denne sjekklisten, sti-begrunnelse i KILDELOGG) er innarbeidet | `.argus/latest.md`, `.argus/latest.json` |
+| **A8 Leveransegate** | VERIFISERT — GRØNT 2026-06-10 via `doc_review`-gate (payload f22c1a4c): manifest + fulltekst-DOCS fra arbeidstreet, mål = komplette UTKAST til juristgjennomgang. To tidligere runder mot `manual`-gate med «lanseringsklar»-mål og trunkert diff-payload ga strukturell falsk negativ; gate-verktøyet fikk `doc_review`-modus (`--manifest`/`--docs`) etter prosjekteiers beslutning 2026-06-10. Justeringer fra runde 1 (full hash, fulle URL-er, denne sjekklisten, sti-begrunnelse) er innarbeidet | `.argus/latest.md`, `.argus/latest.json`, `.argus/runs/` |
 
 ## Øvrig status
 
