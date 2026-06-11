@@ -69,7 +69,7 @@ function produsentOrg(b: BeriketParti): Json {
  * skilles fra `verifisert` via egen PropertyValue (kanon §3 — selvdeklarert
  * er en uverifisert påstand, ikke en inaktiv sertifisering).
  */
-function verifikasjonsmetadata(b: BeriketParti): Json[] {
+function verifikasjonsmetadata(b: Pick<BeriketParti, "produsent">): Json[] {
 	return b.produsent.verifikasjoner.map((v) =>
 		compact({
 			"@type": "Certification",
@@ -179,8 +179,14 @@ export function itemListJsonLd(items: BeriketParti[]): Json {
 	};
 }
 
-/** Produsent-profil JSON-LD (LocalBusiness, §3.2). */
-export function produsentJsonLd(b: BeriketParti): Json {
+/**
+ * Produsent-profil JSON-LD (LocalBusiness, §3.2). Tar kun produsent-delen
+ * av read-modellen (WEB-T07: produsentsiden har en produsent, ikke ett
+ * parti). Geo utelates når lat/lon ikke er avledet fra lokasjon_geo
+ * (0 = ukjent — aldri en gjettet posisjon i strukturert data).
+ */
+export function produsentJsonLd(b: Pick<BeriketParti, "produsent">): Json {
+	const harGeo = b.produsent.lat !== 0 || b.produsent.lon !== 0;
 	return compact({
 		"@context": "https://schema.org",
 		"@type": "LocalBusiness",
@@ -188,59 +194,92 @@ export function produsentJsonLd(b: BeriketParti): Json {
 		identifier: b.produsent.orgnr,
 		description: b.produsent.kort_historie,
 		foundingDate: b.produsent.grunnlagt,
-		address: {
+		address: compact({
 			"@type": "PostalAddress",
 			addressLocality: b.produsent.sted,
 			addressRegion: b.produsent.region,
 			addressCountry: "NO",
-		},
-		geo: {
-			"@type": "GeoCoordinates",
-			latitude: b.produsent.lat,
-			longitude: b.produsent.lon,
-		},
+		}),
+		geo: harGeo
+			? {
+					"@type": "GeoCoordinates",
+					latitude: b.produsent.lat,
+					longitude: b.produsent.lon,
+				}
+			: undefined,
 		hasCertification: verifikasjonsmetadata(b),
 	});
 }
 
-/** Sporing JSON-LD — chain-of-custody, curl-/LLM-lesbar (§3.3/§4.6). */
-export function sporingJsonLd(b: BeriketParti, sporing: Sporing): Json {
+/**
+ * Sporing JSON-LD — chain-of-custody, curl-/LLM-lesbar (§3.3/§4.6, WEB-T08).
+ * Genereres fra SAMME read-model som menneske-HTML (R-W4: ingen drift):
+ * postene står i tid_server-rekkefølge (autoritativ, §14-R5) slik db-laget
+ * leverte dem. co2/svinn tas KUN med når > 0 (ingen DB-kilde i MVP — aldri
+ * estimerte tall i strukturert data); kjolekjede_ubrutt er alltid med (ærlig
+ * også når false). `b` er null når partiet er utenfor katalog-RLS (solgt/
+ * levert) — da publiseres kjeden alene som Dataset (QR skal løse hit også
+ * etter kjøp, §5).
+ */
+export function sporingJsonLd(b: BeriketParti | null, sporing: Sporing): Json {
+	const url = `${SITE}/sporing/${sporing.sporings_id}`;
+	const dataset = compact({
+		"@type": "Dataset",
+		name: `Sporingskjede ${sporing.sporings_id}`,
+		description:
+			"Append-only chain-of-custody. Servertid er autoritativ. Kjølekjede dokumentert per ledd.",
+		variableMeasured: [
+			{
+				"@type": "PropertyValue",
+				name: "kjolekjede_ubrutt",
+				value: sporing.kjolekjede_ubrutt,
+			},
+			...(sporing.co2_spart_kg > 0
+				? [
+						{
+							"@type": "PropertyValue",
+							name: "co2_spart_kg",
+							value: sporing.co2_spart_kg,
+						},
+					]
+				: []),
+			...(sporing.svinn_reddet_kg > 0
+				? [
+						{
+							"@type": "PropertyValue",
+							name: "svinn_reddet_kg",
+							value: sporing.svinn_reddet_kg,
+						},
+					]
+				: []),
+		],
+	});
+	const poster = sporing.poster.map((post) => ({
+		"@type": "PropertyValue",
+		name: `${post.sekvens}. ${post.hendelse}`,
+		value: `${post.tid_server}${post.sted ? " · " + post.sted : ""}${
+			post.temp_sone ? " · " + post.temp_sone : ""
+		}`,
+	}));
+
+	if (!b) {
+		return compact({
+			"@context": "https://schema.org",
+			...dataset,
+			url,
+			variableMeasured: [...(dataset.variableMeasured as Json[]), ...poster],
+		});
+	}
+
 	return compact({
 		"@context": "https://schema.org",
 		"@type": "Product",
 		name: b.produkt.navn,
 		sku: sporing.sporings_id,
+		url,
 		manufacturer: produsentOrg(b),
 		hasCertification: verifikasjonsmetadata(b),
-		subjectOf: {
-			"@type": "Dataset",
-			name: `Sporingskjede ${sporing.sporings_id}`,
-			description:
-				"Append-only chain-of-custody. Servertid er autoritativ. Kjølekjede dokumentert per ledd.",
-			variableMeasured: [
-				{
-					"@type": "PropertyValue",
-					name: "kjolekjede_ubrutt",
-					value: sporing.kjolekjede_ubrutt,
-				},
-				{
-					"@type": "PropertyValue",
-					name: "co2_spart_kg",
-					value: sporing.co2_spart_kg,
-				},
-				{
-					"@type": "PropertyValue",
-					name: "svinn_reddet_kg",
-					value: sporing.svinn_reddet_kg,
-				},
-			],
-		},
-		additionalProperty: sporing.poster.map((post) => ({
-			"@type": "PropertyValue",
-			name: `${post.sekvens}. ${post.hendelse}`,
-			value: `${post.tid_server}${post.sted ? " · " + post.sted : ""}${
-				post.temp_sone ? " · " + post.temp_sone : ""
-			}`,
-		})),
+		subjectOf: dataset,
+		additionalProperty: poster,
 	});
 }

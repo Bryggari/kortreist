@@ -16,18 +16,19 @@ export default function Personvern() {
 		<TekstSide
 			tittel="Personvernerklæring"
 			ingress="Vi samler inn så lite som mulig om deg, og forteller deg her nøyaktig hva vi har, hvorfor vi har det, og hvor lenge vi beholder det. Alt lagres i EU."
-			oppdatert="10. juni 2026"
+			oppdatert="11. juni 2026"
 		>
 			<p>
-				<strong>UTKAST — til juristgjennomgang.</strong> Felter i klammer fylles
-				ut når selskapet er formelt registrert.
+				<strong>UTKAST — til juristgjennomgang.</strong> Punkter merket
+				TODO-jurist fylles ut når selskapet er formelt registrert eller juristen
+				har avklart dem.
 			</p>
 
 			<Seksjon tittel="1. Hvem er ansvarlig">
 				<p>
-					Kortreist [selskapsform], org.nr. [utfylles ved registrering], er
-					behandlingsansvarlig for personopplysningene på kortreist.store.
-					Kontakt:{" "}
+					Kortreist [TODO-jurist: selskapsform], org.nr. [TODO-jurist: utfylles
+					ved registrering], er behandlingsansvarlig for personopplysningene på
+					kortreist.store. Kontakt:{" "}
 					<a href="mailto:personvern@kortreist.store">
 						personvern@kortreist.store
 					</a>
@@ -36,7 +37,8 @@ export default function Personvern() {
 				<p>
 					Vi har ikke personvernombud. Loven krever ombud bare for offentlige
 					organer og virksomheter som driver overvåking eller behandler
-					sensitive opplysninger i stort omfang — det gjør ikke vi.
+					sensitive opplysninger i stort omfang — det gjør ikke vi. Vurderingen
+					er dokumentert internt.
 				</p>
 			</Seksjon>
 
@@ -105,13 +107,15 @@ export default function Personvern() {
 				<ul>
 					<li>
 						<strong>Supabase</strong> (database og innlogging) — databehandler
-						med avtale. Dataene lagres i EU. Enkelte støttefunksjoner kan
-						innebære tilgang fra land utenfor EØS, regulert med EU-kommisjonens
-						standardkontrakter (SCC).
+						med avtale. Dataene lagres i EU [TODO-jurist: region bekreftes —
+						Paris/Frankfurt]. Enkelte støttefunksjoner (f.eks. support og
+						feilhåndtering) kan innebære tilgang fra land utenfor EØS; det er
+						regulert med EU-kommisjonens standardkontrakter (SCC).
 					</li>
 					<li>
-						<strong>Hosting-leverandør</strong> [utfylles når hosting er valgt,
-						med databehandleravtale og EU-region].
+						<strong>Hosting-leverandør</strong> [TODO-jurist: utfylles når
+						hosting er valgt — leverandør + databehandleravtale + EU-region, se
+						beslutningslisten].
 					</li>
 					<li>
 						<strong>Vipps MobilePay</strong> — når du betaler, sendes du til
@@ -134,20 +138,25 @@ export default function Personvern() {
 				<ul>
 					<li>
 						Ordre, bilag og betalingsbekreftelser: 5 år etter regnskapsårets
-						slutt (bokføringsloven). Lagres atskilt og brukes ikke til annet.
+						slutt (bokføringsloven § 13). Lagres atskilt og brukes ikke til
+						andre formål.
 					</li>
 					<li>
 						Kontoopplysninger: til du sletter kontoen, eller etter 3 år uten
-						aktivitet (vi varsler først).
+						aktivitet (du varsles først).
 					</li>
 					<li>
 						Anmeldelser: til du sletter dem eller kontoen din — da anonymiseres
-						de.
+						de (vurdering og tekst beholdes uten kobling til deg).
 					</li>
-					<li>Nyhetsbrev-samtykke: til du melder deg av.</li>
 					<li>
-						Valgt område og handlekurv: bare i din nettleser — fjernes ved å
-						tømme nettleserdata.
+						Nyhetsbrev-samtykke: til du melder deg av; selve avmeldingen
+						dokumenteres.
+					</li>
+					<li>
+						Valgt område: i din nettleser i inntil 1 år — fjern det når som
+						helst med «Fjern stedsvalg» på velg sted-siden, eller slett
+						informasjonskapselen i nettleseren.
 					</li>
 				</ul>
 				<p>
@@ -179,19 +188,43 @@ export default function Personvern() {
 
 			<Seksjon tittel="7. Informasjonskapsler og lokal lagring">
 				<p>
-					Vi bruker i dag ingen informasjonskapsler (cookies) og ingen sporings-
-					eller analyseverktøy.
+					Vi setter <strong>ingen informasjonskapsler (cookies)</strong> når du
+					bare besøker og leser på kortreist.store, og vi bruker ingen sporings-
+					eller analyseverktøy. Én kapsel finnes — og den settes bare når du
+					selv ber om det:
+				</p>
+				<ul>
+					<li>
+						<strong>kr_region</strong> — settes først når du aktivt lagrer et
+						stedsvalg på <a href="/velg-sted">velg sted-siden</a>, etter at du
+						har fått informasjon om lagringen i selve skjemaet. Kapselen
+						inneholder området du valgte (navn og intern id), brukes utelukkende
+						til å vise varer og produsenter fra ditt nedslagsfelt, leses bare av
+						kortreist.store og deles ikke med noen. Levetid: inntil 1 år. Å
+						lagre stedsvalget er ditt samtykke til denne kapselen (ekomloven §
+						3-15 første ledd). Du trekker samtykket like enkelt som du ga det:
+						knappen «Fjern stedsvalg» på samme side sletter kapselen med ett
+						trykk — eller du sletter den selv i nettleseren.
+					</li>
+				</ul>
+				<p>
+					Logger du inn, settes i tillegg innloggingskapsler som er strengt
+					nødvendige for å holde deg innlogget i tjenesten du selv har bedt om.
+					De krever ikke samtykke (ekomloven § 3-15 andre ledd) og settes aldri
+					før du logger inn.
 				</p>
 				<p>
-					Nettleseren din lagrer handlekurven og ordrebekreftelsen lokalt på din
-					egen enhet, slik at kurven ikke forsvinner mens du handler. Dette er
-					strengt nødvendig for tjenesten du selv bruker og krever ikke samtykke
-					(ekomloven § 3-15). Innholdet sendes ikke til oss før du bestiller, og
-					du fjerner det ved å tømme nettleserdata.
+					Nettleseren din lagrer handlekurven og ordrebekreftelsen din lokalt på
+					din egen enhet (localStorage), slik at kurven ikke forsvinner mens du
+					handler. Dette er strengt nødvendig for tjenesten du selv bruker og
+					krever ikke samtykke (ekomloven § 3-15 andre ledd). Innholdet sendes
+					ikke til oss før du bestiller, og du fjerner det ved å tømme
+					nettleserdata.
 				</p>
 				<p>
-					Tar vi senere i bruk kapsler eller verktøy som krever samtykke,
-					innfører vi samtykkeløsning først og oppdaterer denne erklæringen.
+					Tar vi i bruk kapsler eller verktøy som krever samtykke utover dette —
+					for eksempel analyseverktøy — innfører vi egen samtykkeløsning først
+					og oppdaterer denne erklæringen.
 				</p>
 			</Seksjon>
 

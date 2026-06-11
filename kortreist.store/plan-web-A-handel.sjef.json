@@ -1,0 +1,15 @@
+{
+  "prosjekt": "Kortreist nettside — SPOR A: handel (kurv/checkout/vipps/ordre/min-side/søk/favoritter/sporing). Parallelt spor, egen /sjef-sesjon, helst egen git-worktree. FORUTSETNING: T00–T06 PASS i baseline. Eier fildomene: app/kurv, app/checkout, app/ordre, app/min-side, app/sok, app/favoritter, app/sporing, lib/kurv, lib/ordre. Rør IKKE app/produsent, app/portal, app/butikk/page.tsx, forside, presentasjon, core/geo (andre spor). Konvergens-tasks (T09/T24/T27/T30) kjøres i eget Z-spor ETTER A+B+C.",
+  "spec": "spec/02-nettside-byggespec.md",
+  "design": "spec/01-design-system.md",
+  "tasks": [
+    { "id": "WEB-T08", "ordre_path": "ordrer/WEB-T08.md", "verify_command": "node scripts/verify-WEB-T08.js" },
+    { "id": "WEB-T20", "ordre_path": "ordrer/WEB-T20.md", "verify_command": "node scripts/verify-WEB-T20.js && node scripts/verify-design.js" },
+    { "id": "WEB-T22", "ordre_path": "ordrer/WEB-T22.md", "verify_command": "node scripts/verify-WEB-T22.js && node scripts/verify-design.js" },
+    { "id": "WEB-T10", "ordre_path": "ordrer/WEB-T10.md", "verify_command": "node scripts/verify-WEB-T10.js && node scripts/verify-design.js" },
+    { "id": "WEB-T11", "ordre_path": "ordrer/WEB-T11.md", "verify_command": "node scripts/verify-WEB-T11.js && node scripts/verify-design.js", "depends_on": ["WEB-T10"] },
+    { "id": "WEB-T12", "ordre_path": "ordrer/WEB-T12.md", "verify_command": "node scripts/verify-WEB-T12.js", "depends_on": ["WEB-T11"] },
+    { "id": "WEB-T13", "ordre_path": "ordrer/WEB-T13.md", "verify_command": "node scripts/verify-WEB-T13.js && node scripts/verify-design.js", "depends_on": ["WEB-T12"] },
+    { "id": "WEB-T21", "ordre_path": "ordrer/WEB-T21.md", "verify_command": "node scripts/verify-WEB-T21.js && node scripts/verify-design.js", "depends_on": ["WEB-T13"] }
+  ]
+}

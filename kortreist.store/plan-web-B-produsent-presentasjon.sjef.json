@@ -1,0 +1,11 @@
+{
+  "prosjekt": "Kortreist nettside — SPOR B: produsentside + presentasjonssider + juridiske sider + nyhetsbrev. Parallelt spor, egen /sjef-sesjon, helst egen git-worktree. FORUTSETNING: T03/T05 PASS i baseline. Eier fildomene: app/produsent, app/om, app/for-bonder, app/slik-fungerer-det, app/personvern, app/vilkar, app/tilgjengelighetserklaering, components/NyhetsbrevSkjema, api/nyhetsbrev. Rør IKKE app/page.tsx (forside — T30 i Z-spor), app/butikk, kjøpsflyt, portal, geo. Alle fire er uavhengige røtter → full parallell.",
+  "spec": "spec/02-nettside-byggespec.md",
+  "design": "spec/01-design-system.md",
+  "tasks": [
+    { "id": "WEB-T07", "ordre_path": "ordrer/WEB-T07.md", "verify_command": "node scripts/verify-WEB-T07.js && node scripts/verify-design.js" },
+    { "id": "WEB-T18", "ordre_path": "ordrer/WEB-T18.md", "verify_command": "node scripts/verify-WEB-T18.js && node scripts/verify-design.js" },
+    { "id": "WEB-T19", "ordre_path": "ordrer/WEB-T19.md", "verify_command": "node scripts/verify-WEB-T19.js" },
+    { "id": "WEB-T23", "ordre_path": "ordrer/WEB-T23.md", "verify_command": "node scripts/verify-WEB-T23.js" }
+  ]
+}

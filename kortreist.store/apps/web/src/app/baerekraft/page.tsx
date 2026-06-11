@@ -1,9 +1,11 @@
 // /baerekraft — svinn reddet / CO2 spart (impact, design-kanon §1). Aggregert fra
 // sporingsdata. Full impact-motor er Fase 2; her vises MVP-tall fra datasettet.
 
+// T29: skallet @/lib/data er pensjonert (kanon §18.5). KUN import-stien er
+// endret her — /baerekraft bygges om til DB-lesing av B-sporet.
+import { sporinger } from "@kortreist/core/web/data";
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/JsonLd";
-import { sporinger } from "@/lib/data";
 import { organizationJsonLd } from "@/lib/jsonld";
 
 export const metadata: Metadata = {

@@ -1,15 +1,23 @@
-// /llms.txt — agent-/LLM-lesbar oversikt over nettstedet (§5: vurder /llms.txt).
+// /llms.txt — agent-/LLM-lesbar oversikt over nettstedet (§17.1: «evt.
+// /llms.txt»; maskinflate-kanon §M8: høflighets-inngang, aldri bærende
+// funksjon; §M9: kun reelle endepunkt — ingen 404-annonser).
 // Stabil, curl-bar ren tekst som peker agenter til strukturert data.
+//
+// WEB-T09: DB-lesing via @kortreist/core/web/db (kanon §18.5 — mocken er
+// pensjonert her). force-static → force-dynamic: «Tilgjengelige varer nå»
+// skal speile anon-RLS-katalogen ved lesetidspunktet, ikke byggetidspunktet —
+// og `next build` skal ikke kreve kjørende stack (db.ts-kontrakten).
 
-import { alleBerikedePartier } from "@/lib/data";
+import { hentBerikedePartier } from "@kortreist/core/web/db";
 import { kjopbarMengde, prisInklMva } from "@/lib/domene";
 
 const SITE = "https://kortreist.store";
 
-export const dynamic = "force-static";
+export const dynamic = "force-dynamic";
 
-export function GET() {
-	const varer = alleBerikedePartier()
+export async function GET() {
+	const katalog = await hentBerikedePartier();
+	const varer = katalog
 		.filter((b) => kjopbarMengde(b.parti) > 0)
 		.map(
 			(b) =>

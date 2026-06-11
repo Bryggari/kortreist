@@ -1,8 +1,13 @@
 "use client";
 
-// KurvContext — mikset kurv på tvers av produsenter (§4.3), klient-state med
-// localStorage-persistens. Reservasjon/rad-lås håndheves server-side ved checkout
-// i produksjon; her holdes kurv-linjene til ordreutkast bygges.
+// KurvContext — WEB-T10: DB-kurven er innlogget brukers kurv (§4.3/§14-R2).
+// localStorage-kurven er pensjonert: tilstanden her er et KLIENT-SPEIL av
+// kurv-tabellen (lest under RLS ved sidelast), og ALLE mutasjoner går via de
+// eksisterende DB-RPC-ene i lib/kurv (legg_i_kurv 0013, oppdater_kurv_mengde/
+// fjern_fra_kurv 0010) — aldri klientside-reimplementasjon (byggespec §10/F4).
+// Uinnlogget har ingen kurv; «Legg i kurv» sender da til /login (samme regel
+// som HjerteToggle). Mutasjoner melder ny tilstand via KURV_ENDRET_EVENT, så
+// Header-telleren følger DB-kurven uansett hvor endringen skjedde.
 
 import type { ReactNode } from "react";
 import {
@@ -14,15 +19,25 @@ import {
 	useState,
 } from "react";
 import type { KurvLinje } from "@/lib/domene";
+import {
+	fjernFraKurvDb,
+	hentMinKurv,
+	KURV_ENDRET_EVENT,
+	leggIKurvDb,
+	type MinKurv,
+	oppdaterKurvMengdeDb,
+} from "@/lib/kurv";
+import { lagSupabaseBrowserKlient } from "@/lib/supabase-ssr";
 
-const LAGER_NOKKEL = "kortreist:kurv:v1";
+/** Utfall av en kurv-mutasjon — kalleren viser feil/innlogging selv. */
+export type KurvUtfall = "ok" | "uinnlogget" | "feil";
 
 type KurvCtx = {
 	linjer: KurvLinje[];
 	antall: number;
-	leggTil: (partiId: string, mengde?: number) => void;
-	settMengde: (partiId: string, mengde: number) => void;
-	fjern: (partiId: string) => void;
+	leggTil: (partiId: string, mengde?: number) => Promise<KurvUtfall>;
+	settMengde: (partiId: string, mengde: number) => Promise<KurvUtfall>;
+	fjern: (partiId: string) => Promise<KurvUtfall>;
 	tom: () => void;
 	mengdeFor: (partiId: string) => number;
 	klar: boolean;
@@ -30,72 +45,99 @@ type KurvCtx = {
 
 const Ctx = createContext<KurvCtx | null>(null);
 
+const TOM: MinKurv = { kurvId: "", linjer: [] };
+
 export function KurvProvider({ children }: { children: ReactNode }) {
-	const [linjer, setLinjer] = useState<KurvLinje[]>([]);
+	const [kurv, setKurv] = useState<MinKurv>(TOM);
 	const [klar, setKlar] = useState(false);
 
 	useEffect(() => {
-		// Hydrer fra localStorage etter mount — kan ikke leses under SSR, så dette
-		// MÅ skje i en effekt (anbefalt mønster for klient-persistert state).
-		try {
-			const lagret = localStorage.getItem(LAGER_NOKKEL);
-			// eslint-disable-next-line react-hooks/set-state-in-effect
-			if (lagret) setLinjer(JSON.parse(lagret));
-		} catch {
-			// korrupt lager → start tomt
-		}
-		setKlar(true);
-	}, []);
-
-	useEffect(() => {
-		if (!klar) return;
-		try {
-			localStorage.setItem(LAGER_NOKKEL, JSON.stringify(linjer));
-		} catch {
-			// ignorer skrivefeil (privat modus o.l.)
-		}
-	}, [linjer, klar]);
-
-	const leggTil = useCallback((partiId: string, mengde = 1) => {
-		setLinjer((prev) => {
-			const finnes = prev.find((l) => l.parti_id === partiId);
-			if (finnes) {
-				return prev.map((l) =>
-					l.parti_id === partiId ? { ...l, mengde: l.mengde + mengde } : l,
-				);
+		let montert = true;
+		// Hydrer fra DB-kurven (RLS: kun egen) etter mount. Uinnlogget eller
+		// lesefeil → tom teller (ærlig fallback; /kurv-siden viser ekte SSR-feil).
+		(async () => {
+			try {
+				const sb = lagSupabaseBrowserKlient();
+				const {
+					data: { session },
+				} = await sb.auth.getSession();
+				if (!session) return;
+				const minKurv = await hentMinKurv(sb);
+				if (montert && minKurv) setKurv(minKurv);
+			} catch {
+				// lesefeil ved sidelast — telleren forblir tom til neste endring
+			} finally {
+				if (montert) setKlar(true);
 			}
-			return [...prev, { parti_id: partiId, mengde }];
-		});
+		})();
+
+		// Mutasjoner (lib/kurv) melder ny DB-tilstand hit — én sannhet.
+		const lytter = (hendelse: Event) => {
+			const detalj = (hendelse as CustomEvent<MinKurv | null>).detail;
+			setKurv(detalj ?? TOM);
+		};
+		window.addEventListener(KURV_ENDRET_EVENT, lytter);
+		return () => {
+			montert = false;
+			window.removeEventListener(KURV_ENDRET_EVENT, lytter);
+		};
 	}, []);
 
-	const settMengde = useCallback((partiId: string, mengde: number) => {
-		setLinjer((prev) =>
-			mengde <= 0
-				? prev.filter((l) => l.parti_id !== partiId)
-				: prev.map((l) => (l.parti_id === partiId ? { ...l, mengde } : l)),
-		);
-	}, []);
+	const leggTil = useCallback(
+		async (partiId: string, mengde = 1): Promise<KurvUtfall> => {
+			const res = await leggIKurvDb(partiId, mengde);
+			if (res.ok) return "ok"; // ny tilstand kommer via KURV_ENDRET_EVENT
+			return res.feil === "uinnlogget" ? "uinnlogget" : "feil";
+		},
+		[],
+	);
 
-	const fjern = useCallback((partiId: string) => {
-		setLinjer((prev) => prev.filter((l) => l.parti_id !== partiId));
-	}, []);
+	const settMengde = useCallback(
+		async (partiId: string, mengde: number): Promise<KurvUtfall> => {
+			if (!kurv.kurvId) return "feil";
+			const res = await oppdaterKurvMengdeDb(kurv.kurvId, partiId, mengde);
+			if (res.ok) return "ok";
+			return res.feil === "uinnlogget" ? "uinnlogget" : "feil";
+		},
+		[kurv.kurvId],
+	);
 
-	const tom = useCallback(() => setLinjer([]), []);
+	const fjern = useCallback(
+		async (partiId: string): Promise<KurvUtfall> => {
+			if (!kurv.kurvId) return "feil";
+			const res = await fjernFraKurvDb(kurv.kurvId, partiId);
+			if (res.ok) return "ok";
+			return res.feil === "uinnlogget" ? "uinnlogget" : "feil";
+		},
+		[kurv.kurvId],
+	);
+
+	// Tøm DB-kurven linje for linje via fjern_fra_kurv (frigir reservasjoner).
+	// Fire-and-forget: brukes av checkout-prototypen etter fullført «ordre».
+	const tom = useCallback(() => {
+		if (!kurv.kurvId) return;
+		const { kurvId, linjer } = kurv;
+		void (async () => {
+			for (const linje of linjer) {
+				await fjernFraKurvDb(kurvId, linje.parti_id);
+			}
+		})();
+	}, [kurv]);
 
 	const mengdeFor = useCallback(
 		(partiId: string) =>
-			linjer.find((l) => l.parti_id === partiId)?.mengde ?? 0,
-		[linjer],
+			kurv.linjer.find((l) => l.parti_id === partiId)?.mengde ?? 0,
+		[kurv.linjer],
 	);
 
 	const antall = useMemo(
-		() => linjer.reduce((s, l) => s + l.mengde, 0),
-		[linjer],
+		() => kurv.linjer.reduce((s, l) => s + l.mengde, 0),
+		[kurv.linjer],
 	);
 
 	const verdi = useMemo<KurvCtx>(
 		() => ({
-			linjer,
+			linjer: kurv.linjer,
 			antall,
 			leggTil,
 			settMengde,
@@ -104,7 +146,7 @@ export function KurvProvider({ children }: { children: ReactNode }) {
 			mengdeFor,
 			klar,
 		}),
-		[linjer, antall, leggTil, settMengde, fjern, tom, mengdeFor, klar],
+		[kurv.linjer, antall, leggTil, settMengde, fjern, tom, mengdeFor, klar],
 	);
 
 	return <Ctx.Provider value={verdi}>{children}</Ctx.Provider>;

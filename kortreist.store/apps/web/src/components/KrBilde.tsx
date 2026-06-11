@@ -174,8 +174,17 @@ export function KrBilde({
 	sizes?: string;
 }) {
 	if (bildeUrl) {
-		// Seed-foto (Pexels) er illustrasjon, ikke ekte produktbilde — merkes tydelig.
-		const erIllustrasjon = bildeUrl.includes("/seed/");
+		// Seed-foto (Pexels) er illustrasjon, ikke ekte produktbilde — merkes
+		// tydelig (WEB-T28, funcspec §4.2b). Deteksjonen er host-uavhengig og
+		// presis: delt Storage-bucket «seed» (config.toml [storage.buckets.seed])
+		// eller statisk fallback under /bilder/seed/. Synlig inline-attribusjon
+		// (kilde Pexels) i selve merket; full fotografliste er publisert på
+		// /bilder/seed/ATTRIBUSJON.md (og i bucketen: …/public/seed/ATTRIBUSJON.md).
+		// Merket er bevisst IKKE et anker: KrBilde rendres bl.a. inni <Link> i
+		// varekort, og <a> i <a> er ugyldig HTML.
+		const erIllustrasjon =
+			bildeUrl.includes("/storage/v1/object/public/seed/") ||
+			bildeUrl.startsWith("/bilder/seed/");
 		return (
 			<div className={`relative overflow-hidden ${rounded} ${className}`}>
 				<Image
@@ -187,8 +196,11 @@ export function KrBilde({
 					className="object-cover"
 				/>
 				{erIllustrasjon && (
-					<span className="absolute bottom-2 left-2 rounded bg-black/60 px-1.5 py-0.5 text-xs font-medium leading-none text-white">
-						Illustrasjonsfoto
+					<span
+						title="Illustrasjonsfoto fra Pexels — ikke foto av selve produktet. Full fotograf-attribusjon: /bilder/seed/ATTRIBUSJON.md"
+						className="absolute bottom-2 left-2 rounded bg-black/60 px-1.5 py-0.5 text-xs font-medium leading-none text-white"
+					>
+						Illustrasjonsfoto · Pexels
 					</span>
 				)}
 			</div>

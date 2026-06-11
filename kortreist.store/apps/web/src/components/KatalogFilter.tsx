@@ -14,13 +14,16 @@ import {
 export type ButikkSearchParams = Record<string, string | string[] | undefined>;
 
 /**
- * Bygg /butikk-lenke fra gjeldende searchParams + endring.
+ * Bygg katalog-lenke fra gjeldende searchParams + endring.
  * Filterendringer nullstiller paginering (`side`) med mindre den settes
  * eksplisitt — du skal aldri lande på en tom side etter et filterbytte.
+ * `sti` (default /butikk) lar søkesiden (/sok, WEB-T20) gjenbruke samme
+ * filterflate — øvrige params (f.eks. `q`) bevares automatisk.
  */
 export function butikkLenke(
 	base: ButikkSearchParams,
 	endring: Record<string, string | undefined>,
+	sti = "/butikk",
 ): string {
 	const p = new URLSearchParams();
 	for (const [k, v] of Object.entries(base)) {
@@ -32,7 +35,7 @@ export function butikkLenke(
 		else p.set(k, v);
 	}
 	const s = p.toString();
-	return s ? `/butikk?${s}` : "/butikk";
+	return s ? `${sti}?${s}` : sti;
 }
 
 // theme.touchTargetMin = 44px (design-kanon §2/§7) → min-h-11 på alt klikkbart.
@@ -84,6 +87,8 @@ export function KatalogFilter({
 	valgtSted,
 	kunRabatt,
 	sok,
+	sti = "/butikk",
+	skjulSok = false,
 }: {
 	sp: ButikkSearchParams;
 	kategorier: Kategori[];
@@ -94,6 +99,10 @@ export function KatalogFilter({
 	valgtSted?: string;
 	kunRabatt: boolean;
 	sok: string;
+	/** Basissti for form/lenker — /sok (WEB-T20) gjenbruker filterflaten. */
+	sti?: string;
+	/** Skjul det interne søkefeltet (søkesiden har eget Sokefelt med ?q=). */
+	skjulSok?: boolean;
 }) {
 	// GET-form mister øvrige params — bevar aktive filtre som skjulte felter.
 	const skjulte: [string, string][] = [];
@@ -105,28 +114,30 @@ export function KatalogFilter({
 	return (
 		<>
 			{/* Søk */}
-			<form action="/butikk" method="get" className="mb-5 flex gap-2">
-				{skjulte.map(([navn, verdi]) => (
-					<input key={navn} type="hidden" name={navn} value={verdi} />
-				))}
-				<input
-					type="search"
-					name="sok"
-					defaultValue={sok}
-					placeholder="Søk etter vare, gård eller sted…"
-					aria-label="Søk i butikken"
-					className="min-h-11 flex-1 rounded-md border border-border-strong bg-surface px-4 text-ink placeholder:text-ink-3 focus-visible:outline-2 focus-visible:outline-primary"
-				/>
-				<button className="min-h-11 rounded-md bg-primary px-5 font-medium text-on-primary hover:bg-primary-pressed">
-					Søk
-				</button>
-			</form>
+			{!skjulSok && (
+				<form action={sti} method="get" className="mb-5 flex gap-2">
+					{skjulte.map(([navn, verdi]) => (
+						<input key={navn} type="hidden" name={navn} value={verdi} />
+					))}
+					<input
+						type="search"
+						name="sok"
+						defaultValue={sok}
+						placeholder="Søk etter vare, gård eller sted…"
+						aria-label="Søk i butikken"
+						className="min-h-11 flex-1 rounded-md border border-border-strong bg-surface px-4 text-ink placeholder:text-ink-3 focus-visible:outline-2 focus-visible:outline-primary"
+					/>
+					<button className="min-h-11 rounded-md bg-primary px-5 font-medium text-on-primary hover:bg-primary-pressed">
+						Søk
+					</button>
+				</form>
+			)}
 
 			{/* Filtre */}
 			<div className="mb-8 space-y-3">
 				<Gruppe etikett="Kategori">
 					<Chip
-						href={butikkLenke(sp, { kategori: undefined })}
+						href={butikkLenke(sp, { kategori: undefined }, sti)}
 						aktiv={!valgtKategori}
 					>
 						Alle
@@ -134,7 +145,7 @@ export function KatalogFilter({
 					{kategorier.map((k) => (
 						<Chip
 							key={k}
-							href={butikkLenke(sp, { kategori: k })}
+							href={butikkLenke(sp, { kategori: k }, sti)}
 							aktiv={valgtKategori === k}
 						>
 							{KATEGORI_ETIKETT[k]}
@@ -145,7 +156,7 @@ export function KatalogFilter({
 				{klasser.length > 0 && (
 					<Gruppe etikett="Klasse">
 						<Chip
-							href={butikkLenke(sp, { klasse: undefined })}
+							href={butikkLenke(sp, { klasse: undefined }, sti)}
 							aktiv={!valgtKlasse}
 						>
 							Alle
@@ -153,9 +164,11 @@ export function KatalogFilter({
 						{klasser.map((k) => (
 							<Chip
 								key={k}
-								href={butikkLenke(sp, {
-									klasse: valgtKlasse === k ? undefined : k,
-								})}
+								href={butikkLenke(
+									sp,
+									{ klasse: valgtKlasse === k ? undefined : k },
+									sti,
+								)}
 								aktiv={valgtKlasse === k}
 							>
 								{KLASSE_ETIKETT[k]}
@@ -169,7 +182,7 @@ export function KatalogFilter({
 				{steder.length > 0 && (
 					<Gruppe etikett="Nærhet">
 						<Chip
-							href={butikkLenke(sp, { sted: undefined })}
+							href={butikkLenke(sp, { sted: undefined }, sti)}
 							aktiv={!valgtSted}
 						>
 							Alle steder
@@ -177,9 +190,11 @@ export function KatalogFilter({
 						{steder.map((s) => (
 							<Chip
 								key={s}
-								href={butikkLenke(sp, {
-									sted: valgtSted === s ? undefined : s,
-								})}
+								href={butikkLenke(
+									sp,
+									{ sted: valgtSted === s ? undefined : s },
+									sti,
+								)}
 								aktiv={valgtSted === s}
 							>
 								{s}
@@ -190,12 +205,26 @@ export function KatalogFilter({
 
 				<Gruppe etikett="Pris">
 					<Chip
-						href={butikkLenke(sp, { rabatt: kunRabatt ? undefined : "1" })}
+						href={butikkLenke(sp, { rabatt: kunRabatt ? undefined : "1" }, sti)}
 						aktiv={kunRabatt}
 					>
 						Ukurant-rabatt
 					</Chip>
 				</Gruppe>
+
+				{/* Lovpålagt rangeringsforklaring (angrl. § 9a(2), WEB-T41): lenken
+				    skal være direkte tilgjengelig fra siden der tilbudene presenteres
+				    — KatalogFilter rendres på både /butikk og /sok. */}
+				<p className="text-sm text-ink-3">
+					Rekkefølgen kan ikke kjøpes —{" "}
+					<Link
+						href="/slik-rangerer-vi"
+						className="text-ink-2 underline underline-offset-2 hover:text-primary"
+					>
+						slik rangerer vi varer
+					</Link>
+					.
+				</p>
 			</div>
 		</>
 	);

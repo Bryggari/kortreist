@@ -33,15 +33,18 @@ export function Paginering({
 	sp,
 	side,
 	antallSider,
+	sti = "/butikk",
 }: {
 	sp: ButikkSearchParams;
 	side: number;
 	antallSider: number;
+	/** Basissti for sidelenkene — /sok (WEB-T20) gjenbruker pagineringen. */
+	sti?: string;
 }) {
 	if (antallSider <= 1) return null;
 
 	const tilSide = (s: number) =>
-		butikkLenke(sp, { side: s === 1 ? undefined : String(s) });
+		butikkLenke(sp, { side: s === 1 ? undefined : String(s) }, sti);
 
 	return (
 		<nav aria-label="Sider" className="mt-10 flex flex-wrap items-center gap-2">

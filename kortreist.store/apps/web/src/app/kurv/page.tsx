@@ -1,31 +1,66 @@
-"use client";
+// /kurv — WEB-T10: mikset kurv på tvers av produsenter (§4.3/§6.3), server-
+// rendret fra DB-KURVEN (kurv-tabellen under eier-RLS) — localStorage-kurven
+// er pensjonert. Linjene berikes med parti/produkt/produsent via katalog-
+// viewet (0023) og grupperes per produsent (mikset kurv synlig). Mengde-
+// endring/fjerning og «Reserver og gå til kassen» (TTL + rad-lås, §14-R2)
+// er klient-kontroller som kaller de EKSISTERENDE DB-RPC-ene og re-leser
+// siden (router.refresh) — DB er eneste sannhet. Linjer utenfor katalog-RLS
+// vises ærlig som «Reservert til deg» (egen aktiv reservasjon) eller
+// «Utsolgt» (taperen i et race — ingen backorder). Beløp beregnes med
+// byggOrdreUtkast fra core (§7) — samme kontrakt som checkout.
 
-// /kurv — mikset kurv på tvers av bønder; totalpris (vare + levering + 15 % mva)
-// FØR checkout (§4.3/§4.4). Mengdejustering, fjern, tom-tilstand.
-
+import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { KnappLenke } from "@/components/Knapp";
 import { KrBilde } from "@/components/KrBilde";
 import { Merkelapp } from "@/components/Merkelapp";
-import { useKurv } from "@/kurv/KurvContext";
-import { bygdeRader, utkastFraRader } from "@/kurv/kurvBeregning";
-import { prisInklMva } from "@/lib/domene";
-import { enhetspris, kroner } from "@/lib/format";
+import {
+	FjernKnapp,
+	KurvLinjeKontroll,
+	ReserverKnapp,
+} from "@/kurv/KurvKontroller";
+import { byggOrdreUtkast, type KurvLinje, prisInklMva } from "@/lib/domene";
+import { enhetspris, klokkeslett, kroner } from "@/lib/format";
+import { berikMinKurv, hentMinKurv, type KurvVisningslinje } from "@/lib/kurv";
+import { lagSupabaseServerKlient } from "@/lib/supabase-ssr";
 
-export default function KurvSide() {
-	const { linjer, settMengde, fjern, klar } = useKurv();
-	const rader = bygdeRader(linjer);
-	const utkast = utkastFraRader(rader, "henting");
+export const metadata: Metadata = {
+	title: "Handlekurv",
+	robots: { index: false },
+};
 
-	if (!klar) {
+type TilgjengeligLinje = Extract<KurvVisningslinje, { slag: "tilgjengelig" }>;
+
+export default async function KurvSide() {
+	const supabase = lagSupabaseServerKlient(await cookies());
+	const {
+		data: { user },
+	} = await supabase.auth.getUser();
+
+	// ---------- uinnlogget: DB-kurven krever sesjon ----------
+	if (!user) {
 		return (
-			<div className="kr-container py-16">
-				<p className="text-ink-3">Laster kurv…</p>
+			<div className="kr-container py-16 text-center">
+				<h1 className="serif text-3xl text-ink">Handlekurv</h1>
+				<p className="mx-auto mt-3 max-w-md text-ink-2">
+					Logg inn for å se kurven din — den følger kontoen, så du kan handle
+					fra flere bønder og hente alt på ett sted.
+				</p>
+				<div className="mt-6 flex justify-center gap-3">
+					<KnappLenke href="/login">Logg inn</KnappLenke>
+					<KnappLenke href="/butikk" variant="secondary">
+						Til butikken
+					</KnappLenke>
+				</div>
 			</div>
 		);
 	}
 
-	if (rader.length === 0) {
+	const kurv = await hentMinKurv(supabase);
+
+	// ---------- tom kurv ----------
+	if (!kurv || kurv.linjer.length === 0) {
 		return (
 			<div className="kr-container py-16 text-center">
 				<h1 className="serif text-3xl text-ink">Kurven er tom</h1>
@@ -40,116 +75,203 @@ export default function KurvSide() {
 		);
 	}
 
-	// Antall unike produsenter (mikset kurv-bevis).
-	const produsenter = new Set(rader.map((r) => r.b.produsent.id));
+	const visning = await berikMinKurv(supabase, kurv);
+	const tilgjengelige = visning.filter(
+		(l): l is TilgjengeligLinje => l.slag === "tilgjengelig",
+	);
+	const problemer = visning.filter((l) => l.slag !== "tilgjengelig");
+
+	// Mikset kurv: grupper tilgjengelige linjer per produsent (§6.3).
+	const grupper = new Map<
+		string,
+		{ navn: string; sted: string; linjer: TilgjengeligLinje[] }
+	>();
+	for (const linje of tilgjengelige) {
+		const p = linje.beriket.produsent;
+		const gruppe = grupper.get(p.id) ?? {
+			navn: p.navn,
+			sted: p.sted,
+			linjer: [],
+		};
+		gruppe.linjer.push(linje);
+		grupper.set(p.id, gruppe);
+	}
+
+	// Beløp fra core-kontrakten (§7) — linjebeløp og totaler fra samme kilde.
+	const utkast = byggOrdreUtkast(
+		tilgjengelige.map((l) => ({
+			parti: l.beriket.parti,
+			produkt: l.beriket.produkt,
+			produsent: l.beriket.produsent,
+			mengde: l.mengde,
+		})),
+		"henting",
+	);
+	const linjebelop = new Map(
+		utkast.linjer
+			.filter((l) => l.linjetype === "vare")
+			.map((l) => [l.parti_id, l.linjebelop_inkl_mva]),
+	);
+
+	const reserverbare: KurvLinje[] = tilgjengelige.map((l) => ({
+		parti_id: l.parti_id,
+		mengde: l.mengde,
+	}));
+	const navnPerParti = Object.fromEntries(
+		tilgjengelige.map((l) => [l.parti_id, l.beriket.produkt.navn]),
+	);
+	const antallVarer = visning.length;
+	// Ingen blindvei: består kurven KUN av allerede reserverte linjer, er
+	// veien videre kassen (reservasjonen holder varene) — ikke en død knapp.
+	const harAktiveReservasjoner = problemer.some((l) => l.slag === "reservert");
 
 	return (
 		<div className="kr-container py-10">
 			<h1 className="serif text-3xl text-ink">Handlekurv</h1>
 			<p className="mt-1 text-ink-2">
-				{rader.length} {rader.length === 1 ? "vare" : "varer"} fra{" "}
-				{produsenter.size}{" "}
-				{produsenter.size === 1 ? "produsent" : "produsenter"}.
+				{antallVarer} {antallVarer === 1 ? "vare" : "varer"} fra {grupper.size}{" "}
+				{grupper.size === 1 ? "produsent" : "produsenter"}.
 			</p>
 
 			<div className="mt-8 grid gap-8 lg:grid-cols-[1.6fr_1fr]">
-				{/* Linjer */}
-				<ul className="space-y-4">
-					{rader.map((r) => {
-						const pris = prisInklMva(r.b.parti.pris_grunnlag);
-						const overTilgjengelig = r.mengde > r.tilgjengelig;
-						return (
-							<li
-								key={r.b.parti.id}
-								className="flex gap-4 rounded-lg border border-border bg-surface p-4"
-							>
+				<div className="space-y-8">
+					{/* Tilgjengelige linjer, gruppert per produsent (mikset kurv) */}
+					{[...grupper.entries()].map(([produsentId, gruppe]) => (
+						<section key={produsentId} aria-label={`Varer fra ${gruppe.navn}`}>
+							<h2 className="text-sm font-medium text-ink-2">
 								<Link
-									href={`/vare/${r.b.parti.id}`}
-									className="relative h-24 w-24 shrink-0"
+									href={`/produsent/${produsentId}`}
+									className="hover:text-primary"
 								>
-									<KrBilde
-										bildeUrl={r.b.produkt.bilde_url}
-										kategori={r.b.produkt.kategori}
-										navn={r.b.produkt.navn}
-										sizes="96px"
-										rounded="rounded-md"
-										className="h-24 w-24"
-									/>
+									{gruppe.navn}
 								</Link>
-
-								<div className="flex flex-1 flex-col">
-									<div className="flex items-start justify-between gap-2">
-										<div>
+								{gruppe.sted ? (
+									<span className="text-ink-3"> · {gruppe.sted}</span>
+								) : null}
+							</h2>
+							<ul className="mt-2 space-y-4">
+								{gruppe.linjer.map((linje) => {
+									const { parti, produkt } = linje.beriket;
+									const pris = prisInklMva(parti.pris_grunnlag);
+									const overTilgjengelig = linje.mengde > linje.kjopbar;
+									return (
+										<li
+											key={parti.id}
+											className="flex gap-4 rounded-lg border border-border bg-surface p-4"
+										>
 											<Link
-												href={`/vare/${r.b.parti.id}`}
-												className="serif text-lg text-ink hover:text-primary"
+												href={`/vare/${parti.id}`}
+												className="relative h-24 w-24 shrink-0"
 											>
-												{r.b.produkt.navn}
+												<KrBilde
+													bildeUrl={produkt.bilde_url}
+													kategori={produkt.kategori}
+													navn={produkt.navn}
+													sizes="96px"
+													rounded="rounded-md"
+													className="h-24 w-24"
+												/>
 											</Link>
-											<p className="text-sm text-ink-3">
-												{r.b.produsent.navn} · {r.b.produsent.sted}
-											</p>
-										</div>
-										<button
-											onClick={() => fjern(r.b.parti.id)}
-											className="rounded-md px-2 py-1 text-sm text-ink-3 hover:bg-subtle hover:text-error"
-											aria-label={`Fjern ${r.b.produkt.navn}`}
-										>
-											Fjern
-										</button>
-									</div>
 
-									{r.b.parti.kvalitetsklasse === "2_ukurant" && (
-										<Merkelapp tone="klasse2" className="mt-1 self-start">
-											Klasse 2
-										</Merkelapp>
-									)}
+											<div className="flex flex-1 flex-col">
+												<div className="flex items-start justify-between gap-2">
+													<Link
+														href={`/vare/${parti.id}`}
+														className="serif text-lg text-ink hover:text-primary"
+													>
+														{produkt.navn}
+													</Link>
+													<FjernKnapp
+														kurvId={kurv.kurvId}
+														partiId={parti.id}
+														navn={produkt.navn}
+													/>
+												</div>
 
-									<div className="mt-auto flex items-end justify-between gap-2 pt-2">
-										<div
-											className="inline-flex items-center rounded-md border border-border-strong"
-											role="group"
-											aria-label="Antall"
-										>
-											<button
-												onClick={() => settMengde(r.b.parti.id, r.mengde - 1)}
-												className="grid h-10 w-10 place-items-center text-lg hover:bg-subtle"
-												aria-label="Færre"
-											>
-												−
-											</button>
-											<span className="w-10 text-center tabular-nums">
-												{r.mengde}
-											</span>
-											<button
-												onClick={() => settMengde(r.b.parti.id, r.mengde + 1)}
-												disabled={r.mengde >= r.tilgjengelig}
-												className="grid h-10 w-10 place-items-center text-lg hover:bg-subtle disabled:opacity-40"
-												aria-label="Flere"
-											>
-												+
-											</button>
-										</div>
-										<div className="text-right">
-											<p className="font-semibold text-ink">
-												{kroner(pris * r.mengde)}
-											</p>
-											<p className="text-xs text-ink-3">
-												{enhetspris(pris, r.b.produkt.enhet)}
-											</p>
-										</div>
-									</div>
+												{parti.kvalitetsklasse === "2_ukurant" && (
+													<Merkelapp tone="klasse2" className="mt-1 self-start">
+														Klasse 2
+													</Merkelapp>
+												)}
 
-									{overTilgjengelig && (
-										<p className="mt-2 text-sm text-error">
-											Kun {r.tilgjengelig} igjen — juster antall.
-										</p>
-									)}
-								</div>
-							</li>
-						);
-					})}
-				</ul>
+												<div className="mt-auto flex items-end justify-between gap-2 pt-2">
+													<KurvLinjeKontroll
+														kurvId={kurv.kurvId}
+														partiId={parti.id}
+														navn={produkt.navn}
+														mengde={linje.mengde}
+														maks={linje.kjopbar}
+													/>
+													<div className="text-right">
+														<p className="font-semibold text-ink">
+															{kroner(linjebelop.get(parti.id) ?? 0)}
+														</p>
+														<p className="text-xs text-ink-3">
+															{enhetspris(pris, produkt.enhet)}
+														</p>
+													</div>
+												</div>
+
+												{overTilgjengelig && (
+													<p className="mt-2 text-sm text-error">
+														Kun {linje.kjopbar} igjen — juster antall.
+													</p>
+												)}
+											</div>
+										</li>
+									);
+								})}
+							</ul>
+						</section>
+					))}
+
+					{/* Linjer utenfor katalogen: reservert til deg, eller utsolgt */}
+					{problemer.length > 0 && (
+						<section aria-label="Varer som trenger oppmerksomhet">
+							<ul className="space-y-4">
+								{problemer.map((linje) => (
+									<li
+										key={linje.parti_id}
+										className="flex items-start justify-between gap-4 rounded-lg border border-border bg-subtle p-4"
+									>
+										<div>
+											{linje.slag === "reservert" ? (
+												<>
+													<p className="font-medium text-ink">
+														Reservert til deg
+													</p>
+													<p className="mt-1 text-sm text-ink-2">
+														{linje.mengde}{" "}
+														{linje.mengde === 1 ? "enhet" : "enheter"} holdes av
+														til kl. {klokkeslett(linje.utloperTid)} — fullfør
+														kjøpet i kassen.
+													</p>
+												</>
+											) : (
+												<>
+													<p className="font-medium text-ink">Utsolgt</p>
+													<p className="mt-1 text-sm text-ink-2">
+														Varen er ikke lenger tilgjengelig — noen rakk å
+														reservere før deg. Fjern den fra kurven.
+													</p>
+												</>
+											)}
+										</div>
+										<FjernKnapp
+											kurvId={kurv.kurvId}
+											partiId={linje.parti_id}
+											navn={
+												linje.slag === "reservert"
+													? "reservert vare"
+													: "utsolgt vare"
+											}
+										/>
+									</li>
+								))}
+							</ul>
+						</section>
+					)}
+				</div>
 
 				{/* Oppsummering */}
 				<aside className="lg:sticky lg:top-20 lg:self-start">
@@ -182,9 +304,23 @@ export default function KurvSide() {
 							i kassen.
 						</p>
 						<div className="mt-5">
-							<KnappLenke href="/checkout" full>
-								Til kassen
-							</KnappLenke>
+							{reserverbare.length === 0 && harAktiveReservasjoner ? (
+								<div>
+									<KnappLenke href="/checkout" full>
+										Fullfør kjøpet i kassen
+									</KnappLenke>
+									<p className="mt-2 text-xs text-ink-3">
+										Varene dine er allerede reservert — fullfør før
+										reservasjonen utløper.
+									</p>
+								</div>
+							) : (
+								<ReserverKnapp
+									kurvId={kurv.kurvId}
+									linjer={reserverbare}
+									navnPerParti={navnPerParti}
+								/>
+							)}
 						</div>
 						<Link
 							href="/butikk"

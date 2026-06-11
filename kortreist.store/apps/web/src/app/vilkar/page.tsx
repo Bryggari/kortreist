@@ -19,17 +19,18 @@ export default function Vilkar() {
 			oppdatert="10. juni 2026"
 		>
 			<p>
-				<strong>UTKAST — til juristgjennomgang.</strong> Felter i klammer fylles
-				ut når selskapet er formelt registrert.
+				<strong>UTKAST — til juristgjennomgang.</strong> Punkter merket
+				TODO-jurist fylles ut når selskapet er formelt registrert eller juristen
+				har avklart dem.
 			</p>
 
 			<Seksjon tittel="1. Om Kortreist">
 				<p>
-					Kortreist [selskapsform], org.nr. [utfylles ved registrering],
-					[forretningsadresse]. E-post:{" "}
+					Kortreist [TODO-jurist: selskapsform], org.nr. [TODO-jurist: utfylles
+					ved registrering], [TODO-jurist: forretningsadresse]. E-post:{" "}
 					<a href="mailto:hei@kortreist.store">hei@kortreist.store</a>. Vi er
-					registrert i [foretaksregister] og er merverdiavgiftspliktig
-					[bekreftes ved registrering].
+					registrert i [TODO-jurist: foretaksregister] og er
+					merverdiavgiftspliktig [TODO-jurist: bekreftes ved registrering].
 				</p>
 			</Seksjon>
 
@@ -58,8 +59,12 @@ export default function Vilkar() {
 					Slik fordeles oppgavene: selgeren er ansvarlig for varens kvalitet,
 					merking og at den stemmer med beskrivelsen. Kortreist er ansvarlig for
 					nettbutikken, betalingsformidlingen og kjøpsflyten, og er ditt
-					kontaktpunkt for alle henvendelser (punkt 8). Hvordan varer rangeres i
-					søk og lister er forklart på siden «Slik rangerer vi varer».
+					kontaktpunkt for alle henvendelser (punkt 8).
+				</p>
+				<p>
+					Hvordan varer rangeres og sorteres i søk og lister er forklart på
+					siden «Slik rangerer vi varer» [TODO-jurist: siden må opprettes —
+					lovkrav, se beslutningslisten].
 				</p>
 			</Seksjon>
 
@@ -79,18 +84,19 @@ export default function Vilkar() {
 					har sendt deg ordrebekreftelse. Før du bestiller ser du totalprisen
 					med alle avgifter og leveringskostnader, du kan endre og rette
 					innholdet i kurven, og bestillingsknappen er tydelig merket med at
-					bestillingen forplikter deg til å betale. Du får ordrebekreftelse med
-					alle opplysninger om kjøpet.
+					bestillingen forplikter deg til å betale. Du får ordrebekreftelse
+					[TODO-jurist: på e-post — funksjonen må bygges før lansering, se
+					beslutningslisten] med alle opplysninger om kjøpet.
 				</p>
 			</Seksjon>
 
 			<Seksjon tittel="5. Angrerett — og når den ikke gjelder">
 				<p>
 					<strong>Ferske matvarer er unntatt angrerett.</strong> Angrerettloven
-					unntar varer som forringes eller raskt går ut på dato. Det gjelder det
-					meste av det som selges på Kortreist: grønnsaker, frukt, kjøtt,
-					meieri, ferskt bakverk og lignende — uavhengig av om du får varen
-					levert eller henter den selv.
+					§ 22 bokstav b unntar varer som forringes eller raskt går ut på dato.
+					Det gjelder det meste av det som selges på Kortreist: grønnsaker,
+					frukt, kjøtt, meieri, ferskt bakverk og lignende — uavhengig av om du
+					får varen levert eller henter den selv.
 				</p>
 				<p>
 					<strong>Varer med lang holdbarhet</strong> (for eksempel honning, mel,
@@ -133,10 +139,10 @@ export default function Vilkar() {
 			<Seksjon tittel="7. Kvalitetsklasser — du vet hva du kjøper">
 				<p>
 					Kortreist selger mye mat som ellers ville blitt kastet. Varer merket
-					<strong> «Reddet»</strong> har et opplyst avvik — for eksempel uvanlig
-					fasong, kort holdbarhet eller overskuddsparti. Avviket står på varen
-					før du legger den i kurven, og ved å bestille aksepterer du
-					uttrykkelig akkurat dette avviket.
+					<strong> «Reddet»</strong> (kvalitetsklasse 2) har et opplyst avvik —
+					for eksempel uvanlig fasong, kort holdbarhet eller overskuddsparti.
+					Avviket står på varen før du legger den i kurven, og ved å bestille
+					aksepterer du uttrykkelig akkurat dette avviket.
 				</p>
 				<p>
 					Det du <strong>ikke</strong> må akseptere: at varen er dårligere enn
@@ -173,10 +179,10 @@ export default function Vilkar() {
 						er det lettest å dokumentere med foto.
 					</li>
 					<li>
-						Du kan kreve retting, omlevering, prisavslag, heving eller
-						erstatning etter lovens regler. Kravet retter seg mot selgeren av
-						varen (punkt 2); for varer solgt av Kortreist svarer Kortreist fullt
-						ut som selger.
+						Du kan kreve retting, omlevering (ny vare), prisavslag, heving
+						(pengene tilbake) eller erstatning etter lovens regler. Kravet
+						retter seg mot selgeren av varen (punkt 2); for varer solgt av
+						Kortreist svarer Kortreist fullt ut som selger.
 					</li>
 				</ul>
 			</Seksjon>
@@ -202,11 +208,12 @@ export default function Vilkar() {
 			<Seksjon tittel="10. Frivillig øreavrunding">
 				<p>
 					I kassen kan du velge å runde opp beløpet. Differansen går uavkortet
-					til [stiftelsens navn], som bruker midlene til at flere får tilgang
-					til god mat. Valget er alltid frivillig og aldri forhåndsutfylt, det
-					vises som egen linje på kvitteringen, og beløpet er ikke inntekt for
-					Kortreist. Velger du det ved en feil, tilbakefører vi beløpet — si fra
-					til <a href="mailto:hei@kortreist.store">hei@kortreist.store</a>.
+					til [TODO-jurist: stiftelsens navn — utfylles], som bruker midlene til
+					at flere får tilgang til god mat. Valget er alltid frivillig og aldri
+					forhåndsutfylt, det vises som egen linje på kvitteringen, og beløpet
+					er ikke inntekt for Kortreist. Velger du det ved en feil, tilbakefører
+					vi beløpet — si fra til{" "}
+					<a href="mailto:hei@kortreist.store">hei@kortreist.store</a>.
 				</p>
 			</Seksjon>
 
@@ -219,9 +226,9 @@ export default function Vilkar() {
 				<p>
 					Hvis du ikke henter en ferskvare innen hentevinduet, kan ikke
 					produsenten holde den tilbake for deg — varen regnes som levert til
-					avtalt tid, og du har ikke krav på refusjon. Får du ikke hentet, si
-					fra før hentevinduet — da finner vi en løsning sammen med produsenten
-					der det er mulig.
+					avtalt tid, og du har ikke krav på refusjon. Produsenten kan donere
+					varen videre. Får du ikke hentet, si fra før hentevinduet — da finner
+					vi en løsning sammen med produsenten der det er mulig.
 				</p>
 				<p>Ved hjemlevering går risikoen over når varen er levert hos deg.</p>
 			</Seksjon>
@@ -249,8 +256,9 @@ export default function Vilkar() {
 				</p>
 				<p>
 					Avtalen reguleres av norsk rett. Tvister kan bringes inn for
-					Forbrukerrådet for mekling, eller for de alminnelige domstolene. Som
-					forbruker kan du alltid reise sak ved ditt eget hjemting.
+					Forbrukerrådet/Forbrukertilsynet for mekling, eller for de alminnelige
+					domstolene. Som forbruker kan du alltid reise sak ved ditt eget
+					hjemting.
 				</p>
 			</Seksjon>
 		</TekstSide>

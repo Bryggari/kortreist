@@ -1,5 +1,7 @@
 // /tilgjengelighetserklaering — frivillig erklæring (LDL § 18 + IKT-forskriften gjelder; erklæringsplikt kun off. sektor).
 // Tekst fra juridisk/leveranser/tilgjengelighetserklaering.md. Samsvarsstatus venter tilgjengelighetstest (S3).
+// Kildebelegg: juridisk/KRAVREGISTER.md rad C1–C7 + KILDELOGG.md (hash-verifiserte speil-kilder + uutilsynet-/EAA-webkilder
+// med URL og lesedato). Endres tekst her, oppdater leveransefilen.
 
 import type { Metadata } from "next";
 import { Seksjon, TekstSide } from "@/components/TekstSide";
@@ -21,8 +23,8 @@ export default function Tilgjengelighet() {
 			oppdatert="10. juni 2026"
 		>
 			<p>
-				<strong>UTKAST — til juristgjennomgang.</strong> Samsvarsstatus
-				ferdigstilles etter gjennomført tilgjengelighetstest.
+				<strong>UTKAST — til juristgjennomgang.</strong> Punkter merket
+				TODO-jurist ferdigstilles etter gjennomført tilgjengelighetstest.
 			</p>
 
 			<Seksjon tittel="1. Hvorfor vi publiserer denne erklæringen">
@@ -48,20 +50,27 @@ export default function Tilgjengelighet() {
 					<li>
 						<strong>Vår egen standard er strengere:</strong> vi bygger mot WCAG
 						2.1 nivå AA (kravene i EN 301 549). Dette er forankret i
-						designgrunnlaget vårt og kontrolleres maskinelt i utviklingen —
-						blant annet kontrast, skriftstørrelse, bevegelse, blinkende innhold
-						og berøringsflater.
+						designgrunnlaget vårt og håndheves automatisk i utviklingen — hver
+						endring i brukergrensesnittet kontrolleres maskinelt for blant annet
+						kontrast, skriftstørrelse, bevegelse (prefers-reduced-motion),
+						blinkende innhold og berøringsflater.
 					</li>
 				</ul>
 			</Seksjon>
 
 			<Seksjon tittel="3. Status">
 				<p>
-					<strong>Samsvarsstatus: under verifisering.</strong> Nettstedet er
-					ikke ferdig testet mot WCAG 2.1 AA ennå. Denne seksjonen oppdateres
-					med resultatet og en liste over kjente avvik når
-					tilgjengelighetstesten er gjennomført — vi påstår ikke samsvar vi ikke
-					har dokumentert. Erklæringen oppdateres etter hver test og minst én
+					<strong>Samsvarsstatus: under verifisering.</strong> [TODO-jurist:
+					erstattes etter gjennomført tilgjengelighetstest med «kortreist.store
+					er helt / delvis i samsvar med WCAG 2.1 AA» + dato for testen.]
+				</p>
+				<p>
+					Kjente avvik: [TODO-jurist: fylles fra audit-resultatet — hvert avvik
+					med berørt suksesskriterium, hvilket innhold det gjelder, og planlagt
+					utbedring. Inntil testen foreligger gjøres ingen påstand om samsvar.]
+				</p>
+				<p>
+					Erklæringen oppdateres etter hver tilgjengelighetstest og minst én
 					gang i året.
 				</p>
 			</Seksjon>
@@ -88,19 +97,19 @@ export default function Tilgjengelighet() {
 						<a href="https://www.uutilsynet.no">
 							Tilsynet for universell utforming av IKT
 						</a>
-						.
+						, som kan gi pålegg om retting.
 					</li>
 				</ul>
 			</Seksjon>
 
 			<Seksjon tittel="5. Regelverket fremover (EAA)">
 				<p>
-					EUs tilgjengelighetsdirektiv (EAA) stiller krav til netthandel og
-					gjelder i EU fra 28. juni 2025. Direktivet er foreløpig ikke tatt inn
-					i EØS-avtalen eller norsk rett, så det finnes ingen norsk frist ennå.
-					Kortreist bygger likevel allerede mot WCAG 2.1 AA / EN 301 549 —
-					standarden EAA-kravene ventes å bygge på — og følger med på norsk
-					gjennomføring.
+					EUs tilgjengelighetsdirektiv (EAA, direktiv (EU) 2019/882) stiller
+					krav til netthandel og gjelder i EU fra 28. juni 2025. Direktivet er
+					foreløpig ikke tatt inn i EØS-avtalen eller norsk rett, så det finnes
+					ingen norsk frist ennå. Kortreist bygger likevel allerede mot WCAG 2.1
+					AA / EN 301 549 — standarden EAA-kravene ventes å bygge på — og følger
+					med på norsk gjennomføring.
 				</p>
 			</Seksjon>
 		</TekstSide>

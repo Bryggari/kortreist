@@ -27,7 +27,7 @@ const fordeler = [
 	{
 		tittel: "Compliance på kjøpet",
 		tekst:
-			"Lovpålagt merking per kategori håndheves ved opprettelse. Brønnøysund og Mattilsynet kobles automatisk.",
+			"Lovpålagt merking per kategori håndheves ved opprettelse. Orgnr-oppslag fyller firmadata, og du bekrefter selv Mattilsynet-registrering og kategorier.",
 	},
 	{
 		tittel: "Oppgjør samlet",

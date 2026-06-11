@@ -1,6 +1,8 @@
 // Footer — eksponerte destinasjoner + juridiske lenker (EAA/GDPR-krav, §8).
+// WEB-T23: nyhetsbrev-påmelding (delt layout → vises også på presentasjonssidene).
 
 import Link from "next/link";
+import { NyhetsbrevSkjema } from "./NyhetsbrevSkjema";
 
 const kolonner = [
 	{
@@ -31,6 +33,7 @@ const kolonner = [
 		lenker: [
 			{ href: "/personvern", tekst: "Personvern" },
 			{ href: "/vilkar", tekst: "Vilkår" },
+			{ href: "/slik-rangerer-vi", tekst: "Slik rangerer vi varer" },
 			{ href: "/tilgjengelighetserklaering", tekst: "Tilgjengelighet" },
 		],
 	},
@@ -40,6 +43,9 @@ export function Footer() {
 	return (
 		<footer className="mt-16 border-t border-border bg-subtle/60">
 			<div className="kr-container py-12">
+				<div className="mb-10 border-b border-border pb-10">
+					<NyhetsbrevSkjema />
+				</div>
 				<div className="grid grid-cols-2 gap-8 md:grid-cols-4">
 					{kolonner.map((kol) => (
 						<div key={kol.tittel}>

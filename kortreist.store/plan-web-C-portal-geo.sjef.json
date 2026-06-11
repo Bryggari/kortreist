@@ -1,0 +1,15 @@
+{
+  "prosjekt": "Kortreist nettside — SPOR C: bondeportal + nedslagsfelt/geo + region-velger + seed-bilder. Parallelt spor, egen /sjef-sesjon, helst egen git-worktree. FORUTSETNING: T01/T31/T32/T04/T05/T06 PASS i baseline. Eier fildomene: app/portal/**, packages/core/geo, region-cookie, components/Header+RegionVelger, app/velg-sted, supabase/seed-storage. Rør IKKE kjøpsflyt, produsentside, presentasjon, app/butikk/page.tsx (T27 i Z), forside (T30 i Z). T24 (regnskapseksport) ligger i Z-spor fordi den krever T11 fra spor A.",
+  "spec": "spec/02-nettside-byggespec.md",
+  "design": "spec/01-design-system.md",
+  "tasks": [
+    { "id": "WEB-T14", "ordre_path": "ordrer/WEB-T14.md", "verify_command": "node scripts/verify-WEB-T14.js" },
+    { "id": "WEB-T15", "ordre_path": "ordrer/WEB-T15.md", "verify_command": "node scripts/verify-WEB-T15.js && node scripts/verify-design.js", "depends_on": ["WEB-T14"] },
+    { "id": "WEB-T16", "ordre_path": "ordrer/WEB-T16.md", "verify_command": "node scripts/verify-WEB-T16.js", "depends_on": ["WEB-T15"] },
+    { "id": "WEB-T17", "ordre_path": "ordrer/WEB-T17.md", "verify_command": "node scripts/verify-WEB-T17.js && node scripts/verify-design.js", "depends_on": ["WEB-T16"] },
+    { "id": "WEB-T25", "ordre_path": "ordrer/WEB-T25.md", "verify_command": "node scripts/verify-WEB-T25.js" },
+    { "id": "WEB-T26", "ordre_path": "ordrer/WEB-T26.md", "verify_command": "node scripts/verify-WEB-T26.js && node scripts/verify-design.js", "depends_on": ["WEB-T25"] },
+    { "id": "WEB-T28", "ordre_path": "ordrer/WEB-T28.md", "verify_command": "node scripts/verify-WEB-T28.js" },
+    { "id": "WEB-T29", "ordre_path": "ordrer/WEB-T29.md", "verify_command": "node scripts/verify-WEB-T29.js", "depends_on": ["WEB-T25", "WEB-T28"] }
+  ]
+}

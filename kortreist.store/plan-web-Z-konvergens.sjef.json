@@ -1,0 +1,11 @@
+{
+  "prosjekt": "Kortreist nettside — SPOR Z: konvergens. Kjøres i ÉN sesjon ETTER at A+B+C er PASS og merget til felles arbeidstre. Disse tasksene krysser fildomener fra flere spor og kan ikke parallelliseres trygt med dem: T24 (krever T11 fra A; portal/oppgjor/eksport), T27 (krever T25/T26 fra C; redigerer app/butikk/page.tsx), T30 (krever T18 fra B + T25/T26 fra C; redigerer forside app/page.tsx), T09 (SEO/sitemap/metadata på TVERS av alle sider — må kjøre sist av alt). FORUTSETNING: T05–T08, T11, T18, T25, T26 PASS.",
+  "spec": "spec/02-nettside-byggespec.md",
+  "design": "spec/01-design-system.md",
+  "tasks": [
+    { "id": "WEB-T24", "ordre_path": "ordrer/WEB-T24.md", "verify_command": "node scripts/verify-WEB-T24.js" },
+    { "id": "WEB-T27", "ordre_path": "ordrer/WEB-T27.md", "verify_command": "node scripts/verify-WEB-T27.js && node scripts/verify-design.js" },
+    { "id": "WEB-T30", "ordre_path": "ordrer/WEB-T30.md", "verify_command": "node scripts/verify-WEB-T30.js && node scripts/verify-design.js" },
+    { "id": "WEB-T09", "ordre_path": "ordrer/WEB-T09.md", "verify_command": "node scripts/verify-WEB-T09.js", "depends_on": ["WEB-T24", "WEB-T27", "WEB-T30"] }
+  ]
+}

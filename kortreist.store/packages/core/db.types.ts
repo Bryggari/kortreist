@@ -141,6 +141,63 @@ export type Database = {
         }
         Relationships: []
       }
+      epost_utboks: {
+        Row: {
+          adapter_melding_id: string | null
+          adapter_status: string
+          bruker_id: string
+          emne: string
+          id: string
+          innhold_html: string
+          innhold_tekst: string
+          mottaker: string
+          opprettet: string
+          ordre_id: string
+          type: string
+        }
+        Insert: {
+          adapter_melding_id?: string | null
+          adapter_status?: string
+          bruker_id: string
+          emne: string
+          id?: string
+          innhold_html: string
+          innhold_tekst: string
+          mottaker: string
+          opprettet?: string
+          ordre_id: string
+          type?: string
+        }
+        Update: {
+          adapter_melding_id?: string | null
+          adapter_status?: string
+          bruker_id?: string
+          emne?: string
+          id?: string
+          innhold_html?: string
+          innhold_tekst?: string
+          mottaker?: string
+          opprettet?: string
+          ordre_id?: string
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "epost_utboks_bruker_id_fkey"
+            columns: ["bruker_id"]
+            isOneToOne: false
+            referencedRelation: "bruker"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "epost_utboks_ordre_id_fkey"
+            columns: ["ordre_id"]
+            isOneToOne: false
+            referencedRelation: "ordre"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       esg_proveny_dok: {
         Row: {
           b2b_ordre_id: string | null
@@ -175,6 +232,59 @@ export type Database = {
             columns: ["b2b_ordre_id"]
             isOneToOne: false
             referencedRelation: "ordre"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      favoritt: {
+        Row: {
+          bruker_id: string
+          id: string
+          opprettet: string
+          produkt_id: string | null
+          produsent_id: string | null
+        }
+        Insert: {
+          bruker_id?: string
+          id?: string
+          opprettet?: string
+          produkt_id?: string | null
+          produsent_id?: string | null
+        }
+        Update: {
+          bruker_id?: string
+          id?: string
+          opprettet?: string
+          produkt_id?: string | null
+          produsent_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "favoritt_bruker_id_fkey"
+            columns: ["bruker_id"]
+            isOneToOne: false
+            referencedRelation: "bruker"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "favoritt_produkt_id_fkey"
+            columns: ["produkt_id"]
+            isOneToOne: false
+            referencedRelation: "produkt"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "favoritt_produsent_id_fkey"
+            columns: ["produsent_id"]
+            isOneToOne: false
+            referencedRelation: "produsent"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "favoritt_produsent_id_fkey"
+            columns: ["produsent_id"]
+            isOneToOne: false
+            referencedRelation: "produsent_katalog"
             referencedColumns: ["id"]
           },
         ]
@@ -353,6 +463,42 @@ export type Database = {
           radius_km?: number | null
           region?: string | null
           senterpunkt?: unknown
+        }
+        Relationships: []
+      }
+      nyhetsbrev_pamelding: {
+        Row: {
+          avmeldt_tidspunkt: string | null
+          bekreftelsestoken: string
+          bekreftet_tidspunkt: string | null
+          epost: string
+          id: string
+          opprettet: string
+          samtykke_tekst: string
+          samtykke_tidspunkt: string
+          status: string
+        }
+        Insert: {
+          avmeldt_tidspunkt?: string | null
+          bekreftelsestoken?: string
+          bekreftet_tidspunkt?: string | null
+          epost: string
+          id?: string
+          opprettet?: string
+          samtykke_tekst: string
+          samtykke_tidspunkt?: string
+          status?: string
+        }
+        Update: {
+          avmeldt_tidspunkt?: string | null
+          bekreftelsestoken?: string
+          bekreftet_tidspunkt?: string | null
+          epost?: string
+          id?: string
+          opprettet?: string
+          samtykke_tekst?: string
+          samtykke_tidspunkt?: string
+          status?: string
         }
         Relationships: []
       }
@@ -675,6 +821,7 @@ export type Database = {
           matrikkel: string | null
           mattilsynet_registrert: boolean
           medlem_siden: string
+          naeringsdrivende_erklaering: Json | null
           navn: string
           nedslagsfelt_id: string | null
           opprettet: string
@@ -699,6 +846,7 @@ export type Database = {
           matrikkel?: string | null
           mattilsynet_registrert?: boolean
           medlem_siden?: string
+          naeringsdrivende_erklaering?: Json | null
           navn: string
           nedslagsfelt_id?: string | null
           opprettet?: string
@@ -723,6 +871,7 @@ export type Database = {
           matrikkel?: string | null
           mattilsynet_registrert?: boolean
           medlem_siden?: string
+          naeringsdrivende_erklaering?: Json | null
           navn?: string
           nedslagsfelt_id?: string | null
           opprettet?: string
@@ -1181,6 +1330,7 @@ export type Database = {
           id: string | null
           lokasjon_geo: unknown
           medlem_siden: string | null
+          naeringsdrivende: boolean | null
           navn: string | null
           nedslagsfelt_id: string | null
           region: string | null
@@ -1494,7 +1644,19 @@ export type Database = {
       mine_ordre_ids_via_ordrelinje: { Args: never; Returns: string[] }
       mine_ordrelinje_ids_som_forbruker: { Args: never; Returns: string[] }
       mine_ordrelinje_ids_som_produsent: { Args: never; Returns: string[] }
+      mine_ordrelinje_produkter: {
+        Args: { p_ordre_id: string }
+        Returns: {
+          enhet: string
+          ordrelinje_id: string
+          produkt_navn: string
+        }[]
+      }
       mine_voucher_ids: { Args: never; Returns: string[] }
+      nyhetsbrev_meld_pa: {
+        Args: { p_epost: string; p_samtykke_tekst: string }
+        Returns: undefined
+      }
       oppdater_kurv_mengde: {
         Args: { p_kurv_id: string; p_ny_mengde: number; p_parti_id: string }
         Returns: Json

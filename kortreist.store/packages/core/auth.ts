@@ -1,6 +1,6 @@
 import type { Session, Subscription, User } from "@supabase/supabase-js";
 import type { Tables } from "./db.types";
-import { supabase } from "./supabase";
+import { hentAktivKlient } from "./supabase";
 
 /**
  * BrukerRad — `public.bruker`, hentet fra genererte typer (kanon §18.4-G4).
@@ -26,6 +26,7 @@ export async function signUpMedEpost(
 	epost: string,
 	passord: string,
 ): Promise<AuthResultat> {
+	const supabase = hentAktivKlient();
 	const { data, error } = await supabase.auth.signUp({
 		email: epost,
 		password: passord,
@@ -46,6 +47,7 @@ export async function loggInn(
 	epost: string,
 	passord: string,
 ): Promise<AuthResultat> {
+	const supabase = hentAktivKlient();
 	const { data, error } = await supabase.auth.signInWithPassword({
 		email: epost,
 		password: passord,
@@ -63,6 +65,7 @@ export async function loggInn(
  * Logg ut gjeldende bruker (lokal session ryddes).
  */
 export async function loggUt(): Promise<{ ok: boolean; feil?: string }> {
+	const supabase = hentAktivKlient();
 	const { error } = await supabase.auth.signOut();
 	if (error) {
 		return { ok: false, feil: error.message };
@@ -74,6 +77,7 @@ export async function loggUt(): Promise<{ ok: boolean; feil?: string }> {
  * Hent gjeldende sesjon (eller null).
  */
 export async function hentSesjon(): Promise<SesjonResultat> {
+	const supabase = hentAktivKlient();
 	const { data, error } = await supabase.auth.getSession();
 	if (error) {
 		return { ok: false, feil: error.message };
@@ -86,6 +90,7 @@ export async function hentSesjon(): Promise<SesjonResultat> {
  * Returnerer null hvis ikke innlogget eller raden mangler.
  */
 export async function hentGjeldendeBruker(): Promise<BrukerRad | null> {
+	const supabase = hentAktivKlient();
 	const sesjon = await supabase.auth.getSession();
 	const auth = sesjon.data.session?.user;
 	if (!auth) {
@@ -108,6 +113,7 @@ export async function hentGjeldendeBruker(): Promise<BrukerRad | null> {
 export async function settMinRolle(
 	rolle: SelvbetjentRolle,
 ): Promise<{ ok: boolean; feil?: string }> {
+	const supabase = hentAktivKlient();
 	const { error } = await supabase.rpc("sett_min_rolle", { ny_rolle: rolle });
 	if (error) {
 		return { ok: false, feil: error.message };
@@ -119,6 +125,7 @@ export async function settMinRolle(
  * Lytt på auth-endringer. Returnerer subscription man kan `unsubscribe()`.
  */
 export function lyttPåAuth(cb: (sesjon: Session | null) => void): Subscription {
+	const supabase = hentAktivKlient();
 	const { data } = supabase.auth.onAuthStateChange((_event, sesjon) => {
 		cb(sesjon);
 	});

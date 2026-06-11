@@ -30,11 +30,23 @@
  *     bilde_meta = {kilde, er_demo, fotograf, fotograf_url, lisens} som
  *     hent-seed-bilder.js skrev til hosted.
  *
+ * WEB-T29 (re-klynging til ett nedslagsfelt, kanon §18.5 / byggespec §10):
+ *   - seeder Larvik/iVekst-feltet fra packages/core/geo/felt-seed.ts
+ *     (LARVIK_FELT_SEED transpileres og leses — verdiene dupliseres ALDRI
+ *     her, så seed.sql-raden og felt-seed.ts ikke kan drifte hver sin vei).
+ *   - re-lokaliserer ALLE seed-produsenter til Larvik-feltet:
+ *     sted/nedslagsfelt_id/lokasjon_geo per produsent + hentested/
+ *     lokasjon_geo per parti (= lokale REKO-/iVekst-punkt). Koordinater og
+ *     punktnavn er web-mockens Larvik-klynge (packages/core/web/data.ts) —
+ *     Stavern Skalldyr (reell) + klyngen flyttes hit per ordren; navn/
+ *     historier/id-er/priser/varematrise er UENDRET.
+ *
  * Kjør: node scripts/generer-seed-sql.js   (skriver supabase/seed.sql)
  * Les-only mot kildene: ingen filer i assets/seed endres.
  */
 
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const crypto = require("node:crypto");
 
@@ -225,10 +237,120 @@ if (manglendeFiler.length > 0) {
 const KARI = AUTH_BRUKERE.find((b) => b.nokkel === "kari");
 const authPerNokkel = new Map(AUTH_BRUKERE.map((b) => [b.nokkel, b]));
 
-// Lesbart stedsnavn (0015 produsent.sted). Kilde: produsent-tilordningstabellen
-// i Kortreist_Seed_varer.md («Huseby Gård (Ole) — Husebyveien 70, 3280 Tjølling»).
-// De syntetiske produsentene har ikke dokumentert sted → null (porteres trofast).
-const STED_PER_NOKKEL = { ole: "Tjølling" };
+// ============================================================
+// WEB-T29: Larvik-feltet + geografisk re-klynging av produsentene
+// ============================================================
+// Felt-raden leses fra packages/core/geo/felt-seed.ts (LARVIK_FELT_SEED) —
+// transpilert med repoets typescript (samme mønster som verify-WEB-T26).
+// Eneste kilde; seed.sql-raden og core-konstanten KAN ikke drifte.
+function lastFeltSeed() {
+	const ts = require(path.join(ROT, "node_modules", "typescript"));
+	const kilde = fs.readFileSync(
+		path.join(ROT, "packages", "core", "geo", "felt-seed.ts"),
+		"utf8",
+	);
+	const utTekst = ts.transpileModule(kilde, {
+		compilerOptions: {
+			module: ts.ModuleKind.CommonJS,
+			target: ts.ScriptTarget.ES2020,
+		},
+		fileName: "felt-seed.ts",
+	}).outputText;
+	const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "generer-seed-felt-"));
+	const mål = path.join(tmp, "felt-seed.js");
+	fs.writeFileSync(mål, utTekst);
+	const { LARVIK_FELT_SEED } = require(mål);
+	fs.rmSync(tmp, { recursive: true, force: true });
+	return LARVIK_FELT_SEED;
+}
+const FELT_SEED = lastFeltSeed();
+// Felt-id-en havner i region-cookien (T26) og valideres der med z.uuid()
+// (strikt RFC 4122: versjons-/variantbits). detUuid er kun Postgres-gyldig;
+// for feltet justeres derfor versjon→4 og variant→8 deterministisk.
+// Eksisterende produsent-/produkt-id-er røres IKKE (behold id-er, T29).
+function detUuidV4(nokkel) {
+	const u = detUuid(nokkel);
+	return `${u.slice(0, 14)}4${u.slice(15, 19)}8${u.slice(20)}`;
+}
+const FELT_ID = detUuidV4("nedslagsfelt:larvik");
+
+// Geografisk plassering per produsent-nøkkel (T29). ALLE seed-produsenter
+// ligger i Larvik-feltet. Kilder (ingen web-oppslag, ingen estimering):
+//   * sted/lat/lon/hentested: web-mockens Larvik-klynge
+//     (packages/core/web/data.ts — produsent-lat/lon + parti-hentested med
+//     hentested_lat/lon), som per ordren/kanon §18.5 flyttes til delt seed.
+//   * ole → Tjølling: spec/04-seed-varer.md (produsent-tilordning:
+//     «Huseby Gård (Ole) — Husebyveien 70, 3280 Tjølling») + mock-identiteten
+//     Huseby Gård (identisk navn) med REKO-punktet Tjøllingvollen.
+//   * fisk → Stavern: mock-identiteten Stavern Skalldyr (reell kilde,
+//     flyttes eksplisitt per ordren) — klyngens sjømat-punkt, hentested
+//     Dampskipskaia.
+//   * kjott → Helgeroa: klyngens kjøtt-identitet (Haugen Sauegård,
+//     Brunlanesheia ved Helgeroa).
+//   * meieri → Hvarnes: klyngens meieri-identitet (Sæter Seterysteri).
+//   * bakeri → Kvelde: ingen bakst-identitet i mocken; Kvelde-punktet er
+//     ledig (mockens honning-identitet dekkes av ole i seeden).
+//   * drikke → Larvik (torg): siste ledige klyngepunkt (Myrvang-posisjonen).
+// Hentested = lokalt REKO-/iVekst-punkt; parti.lokasjon_geo = punktets
+// koordinat (hentested_lat/lon avledes i core fra lokasjon_geo, 0017/§18.3).
+// Mock-navn/-historier flyttes IKKE: seed-produsentenes navn/historier/id-er
+// beholdes uendret (kun geografien re-plasseres).
+const GEO_PER_NOKKEL = {
+	ole: {
+		sted: "Tjølling",
+		lat: 59.066,
+		lon: 10.116,
+		hentested: "REKO Larvik — Tjøllingvollen",
+		hentested_lat: 59.066,
+		hentested_lon: 10.116,
+	},
+	fisk: {
+		sted: "Stavern",
+		lat: 59.001,
+		lon: 10.035,
+		hentested: "Dampskipskaia, Stavern",
+		hentested_lat: 59.001,
+		hentested_lon: 10.035,
+	},
+	kjott: {
+		sted: "Helgeroa",
+		lat: 58.99,
+		lon: 9.86,
+		hentested: "REKO Larvik — Helgeroa",
+		hentested_lat: 58.99,
+		hentested_lon: 9.86,
+	},
+	meieri: {
+		sted: "Hvarnes",
+		lat: 59.32,
+		lon: 9.93,
+		hentested: "REKO Larvik — Hvarnes",
+		hentested_lat: 59.32,
+		hentested_lon: 9.93,
+	},
+	bakeri: {
+		sted: "Kvelde",
+		lat: 59.232,
+		lon: 10.001,
+		hentested: "REKO Larvik — Kvelde",
+		hentested_lat: 59.232,
+		hentested_lon: 10.001,
+	},
+	drikke: {
+		sted: "Larvik",
+		lat: 59.054,
+		lon: 10.029,
+		hentested: "REKO Larvik — Larvik torg",
+		hentested_lat: 59.054,
+		hentested_lon: 10.029,
+	},
+};
+
+/** PostGIS-geography-punkt på etablert innsettingsform (samme mønster som
+ *  verify-WEB-T25: st_setsrid(st_makepoint(lon, lat), 4326)::geography). */
+function sqlGeoPunkt(lat, lon) {
+	return `st_setsrid(st_makepoint(${lon}, ${lat}), 4326)::geography`;
+}
 
 const linjer = [];
 function ut(s) {
@@ -241,6 +363,10 @@ ut(`-- supabase/seed.sql — GENERERT av scripts/generer-seed-sql.js (WEB-T00).
 -- Gjenskaper appens seed-datasett LOKALT (samme som hosted instans):
 --   * ${PRODUKTER.length} produkter i ${Object.keys(teller).length} kategorier (Kortreist_Seed_varer.md / spec/04-seed-varer.md)
 --   * ${PRODUSENTER.length} produsenter: Huseby Gård (ole@bonde.no) + 5 syntetiske *@seed.kortreist.test
+--   * 1 nedslagsfelt «${FELT_SEED.navn}» (${FELT_SEED.kopano_partner}) fra packages/core/geo/felt-seed.ts —
+--     ALLE produsenter i feltet med sted/nedslagsfelt_id/lokasjon_geo, og
+--     hvert parti med hentested (lokalt REKO-/iVekst-punkt) + lokasjon_geo
+--     (WEB-T29, kanon §18.5: lokal matching — ikke spredning over fylker)
 --   * kunde kari@kunde.no
 --   * 1 parti per produkt via DB-RPC pakk_signer_hendelse_a (Hendelse A: parti +
 --     sporingspost + HACCP + salgsbilag-mal atomisk) — klasse A/B/E + rescue_story
@@ -300,6 +426,31 @@ for (const b of AUTH_BRUKERE) {
 }
 
 // ----------------------------------------------------------
+// WEB-T29: nedslagsfeltet Larvik/iVekst (0016) — FØR produsentene
+// (produsent.nedslagsfelt_id er FK hit). Verdier fra LARVIK_FELT_SEED
+// (packages/core/geo/felt-seed.ts) — aldri duplisert her.
+// ----------------------------------------------------------
+ut(`
+  -- ==========================================================
+  -- Nedslagsfelt: ${FELT_SEED.navn}/${FELT_SEED.kopano_partner} (T29 — kilde:
+  -- packages/core/geo/felt-seed.ts LARVIK_FELT_SEED; alle seed-produsenter
+  -- plasseres i dette feltet, kanon §18.5 / byggespec §10)
+  -- ==========================================================
+  insert into public.nedslagsfelt (
+    id, navn, kopano_partner, region, kommuner, postnr_prefiks,
+    senterpunkt, radius_km
+  ) values (
+    '${FELT_ID}',
+    ${sqlStr(FELT_SEED.navn)},
+    ${sqlNullableStr(FELT_SEED.kopano_partner)},
+    ${sqlNullableStr(FELT_SEED.region)},
+    ${sqlTextArray(FELT_SEED.kommuner)},
+    ${sqlTextArray(FELT_SEED.postnr_prefiks)},
+    ${FELT_SEED.senterpunkt === null ? "null" : `${sqlStr(FELT_SEED.senterpunkt)}::geography`},
+    ${FELT_SEED.radius_km === null ? "null" : FELT_SEED.radius_km}
+  );`);
+
+// ----------------------------------------------------------
 // Per produsent: produsent-rad + produkter + partier via RPC
 // ----------------------------------------------------------
 const olePartiplan = { syltetoy: [], frukt_baer: [], reddet: [] };
@@ -319,11 +470,18 @@ for (const meta of PRODUSENTER) {
 		process.exit(1);
 	}
 	const produsentId = detUuid(`produsent:${meta.nokkel}`);
-	const sted = STED_PER_NOKKEL[meta.nokkel] ?? null;
+	const geo = GEO_PER_NOKKEL[meta.nokkel];
+	if (!geo) {
+		console.error(
+			`[generer-seed] FEIL: produsent-nøkkel «${meta.nokkel}» mangler i GEO_PER_NOKKEL (T29: alle seed-produsenter SKAL ligge i Larvik-feltet)`,
+		);
+		process.exit(1);
+	}
 
 	ut(`
   -- ==========================================================
   -- Produsent: ${meta.navn} (${meta.nokkel} → ${meta.epost})
+  -- T29: ${geo.sted} (Larvik-feltet) — hentested «${geo.hentested}»
   -- ==========================================================
   perform set_config('request.jwt.claims', ${sqlStr(
 		JSON.stringify({ sub: auth.auth_uuid, role: "authenticated" }),
@@ -331,7 +489,8 @@ for (const meta of PRODUSENTER) {
 
   insert into public.produsent (
     id, bruker_id, navn, historie, tags, er_seed,
-    mattilsynet_registrert, kvalitetsklasse_tillatelser, status, sted
+    mattilsynet_registrert, kvalitetsklasse_tillatelser, status, sted,
+    nedslagsfelt_id, lokasjon_geo
   ) values (
     '${produsentId}',
     (select id from public.bruker where auth_user_id = '${auth.auth_uuid}'),
@@ -342,7 +501,9 @@ for (const meta of PRODUSENTER) {
     true,
     '{A,B,E}'::text[],
     'aktiv',
-    ${sqlNullableStr(sted)}
+    ${sqlStr(geo.sted)},
+    '${FELT_ID}',
+    ${sqlGeoPunkt(geo.lat, geo.lon)}
   );`);
 
 	// Verifikasjonsmetadata (0014): {ordning, ekstern_id, verifisert_dato}
@@ -410,6 +571,18 @@ for (const meta of PRODUSENTER) {
 			}
 		}
 	}
+
+	// T29: hentested (lesbart lokalt REKO-/iVekst-punkt, 0017) + lokasjon_geo
+	// (punktets koordinat — hentested_lat/lon avledes i core, §18.3) på alle
+	// bondens partier. RPC-en eier parti-opprettelsen; hentested settes
+	// etterpå med samme UPDATE-mønster som kvalitetsklassene.
+	ut(`
+  -- T29: hentested for ${meta.navn} sine partier → «${geo.hentested}»
+  update public.parti p
+     set hentested = ${sqlStr(geo.hentested)},
+         lokasjon_geo = ${sqlGeoPunkt(geo.hentested_lat, geo.hentested_lon)}
+    from public.produkt k
+   where k.id = p.produkt_id and k.produsent_id = '${produsentId}';`);
 }
 
 // ----------------------------------------------------------
@@ -444,10 +617,11 @@ ut(`
   -- Rydd auth-kontekst etter seeding.
   perform set_config('request.jwt.claims', '', false);
 
-  raise notice '[seed] OK: % produkter, % produsenter, % forsøkspersoner',
+  raise notice '[seed] OK: % produkter, % produsenter, % forsøkspersoner, % nedslagsfelt',
     (select count(*) from public.produkt),
     (select count(*) from public.produsent),
-    (select count(*) from public.bruker);
+    (select count(*) from public.bruker),
+    (select count(*) from public.nedslagsfelt);
 end
 $seed$;
 `);
@@ -475,6 +649,13 @@ for (const p of PRODUKTER)
 console.log(`[generer-seed] skrev ${UT_FIL}`);
 console.log(
 	`[generer-seed] ${PRODUKTER.length} produkter, ${PRODUSENTER.length} produsenter + kari, bucket «${STORAGE_BUCKET}»`,
+);
+console.log(
+	`[generer-seed] nedslagsfelt «${FELT_SEED.navn}» (${FELT_SEED.kopano_partner}), radius ${FELT_SEED.radius_km} km — produsent-plassering: ${Object.entries(
+		GEO_PER_NOKKEL,
+	)
+		.map(([n, g]) => `${n}→${g.sted}`)
+		.join(", ")}`,
 );
 for (const [kat, n] of Object.entries(perKategori))
 	console.log(`[generer-seed]   ${kat}: ${n}`);

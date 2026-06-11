@@ -471,11 +471,23 @@ function forventetMerking(kategori, js, allergener) {
 			krav.push(["Opprinnelsesland", j.opprinnelsesland]);
 			break;
 	}
-	krav.push([
-		"Allergener",
-		allergener && allergener.length ? allergener.join(", ") : "Ingen kjente",
-	]);
+	// WEB-T40 (funn #19, matinfo. art. 9 nr. 1 c/art. 21): ærlig tre-tilstand
+	// fra core allergenVisning — tom kolonne er «Ikke oppgitt …», ALDRI det
+	// gamle implisitt-allergenfrie «Ingen kjente»; sentinel «ingen» = bekreftet.
+	krav.push(["Allergener", forventetAllergenTekst(allergener)]);
 	return krav;
+}
+
+/** Speiler core allergenVisning (validering.ts, WEB-T40) — fasit for HTML. */
+function forventetAllergenTekst(allergener) {
+	const rensket = (allergener || [])
+		.map((a) => String(a).trim())
+		.filter((a) => a.length > 0);
+	const reelle = rensket.filter((a) => a.toLowerCase() !== "ingen");
+	if (reelle.length > 0) return `Inneholder: ${reelle.join(", ")}`;
+	if (rensket.length > 0)
+		return "Ingen merkepliktige allergener (bekreftet av produsent)";
+	return "Ikke oppgitt av produsent — har du allergi, kontakt produsenten før kjøp";
 }
 
 // ------------------------------------------------------------------

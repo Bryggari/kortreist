@@ -11,7 +11,7 @@
  * strukturen virker; denne fila speiler for fremtidig SSR-bruk.
  */
 
-import { supabase } from "./supabase";
+import { hentAktivKlient } from "./supabase";
 
 // ============================================================
 // Typer
@@ -107,6 +107,8 @@ function availabilityFraStatus(status: string | null): string | undefined {
 export async function byggOfferJsonLd(
 	sporings_id: string,
 ): Promise<OfferJsonLd | null> {
+	// Klienten resolves ved kall-tid (kanon §18.4-G2: app-skallet eier instansen).
+	const supabase = hentAktivKlient();
 	// 1. Hent parti + produkt + produsent (nested join)
 	const { data: partiRad, error: partiErr } = await supabase
 		.from("parti")

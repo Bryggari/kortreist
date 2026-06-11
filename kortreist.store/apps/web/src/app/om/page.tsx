@@ -43,7 +43,7 @@ export default function Om() {
 					{
 						tittel: "Verifisert, ikke påstått",
 						tekst:
-							"Mattilsynet, Brønnøysund og Debio følger med i dataen. Maskiner og mennesker kan slå opp, ikke bare tro.",
+							"Hver verifikasjon vises med ordning, referanse og dato, slik at du kan slå opp i offentlige registre selv. Maskiner og mennesker kan sjekke, ikke bare tro.",
 					},
 				].map((k) => (
 					<div

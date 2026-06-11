@@ -83,6 +83,23 @@ export type Kvalitetsklasse = (typeof KVALITETSKLASSER)[number];
 export const SELGERE_AV_REKORD = ["produsent", "kortreist"] as const;
 export type SelgerAvRekord = (typeof SELGERE_AV_REKORD)[number];
 
+/**
+ * WEB-T42 (juridisk funn #15): kanonisk egenerklæringstekst for
+ * næringsdrivende-status. Angrerettloven § 9 a (1) b (LOV-2014-06-20-27,
+ * lest fra kanonisk speil av lovdata.no/pro): markedsplassen skal opplyse
+ * forbrukeren «om selgeren er næringsdrivende eller ikke, på grunnlag av
+ * selgerens erklæring til tilbyderen av den nettbaserte markedsplassen».
+ * Teksten her er DET produsenten bekrefter; `versjon` persisteres i
+ * produsent.naeringsdrivende_erklaering (0028) sammen med tidsstempel, slik
+ * at det alltid kan dokumenteres hvilken ordlyd som ble bekreftet (§ 7
+ * bevisbyrde). Endres ordlyden, SKAL versjonen bumpes — aldri gjenbrukes.
+ */
+export const NAERINGSDRIVENDE_ERKLAERING = {
+	versjon: "2026-06-11.v1",
+	tekst:
+		"Jeg bekrefter at virksomheten opptrer som næringsdrivende ved salg på Kortreist, og at kjøperne kan opplyses om dette.",
+} as const;
+
 /** parti_status_check (0001). */
 export const PARTI_STATUSER = [
 	"pakket",
@@ -199,6 +216,17 @@ export type Produsent = Pick<ProdusentRad, "id" | "navn"> & {
 	sted: NonNullable<ProdusentRad["sted"]>;
 	bilde_url: NonNullable<ProdusentRad["bilde_url"]>;
 	historie: NonNullable<ProdusentRad["historie"]>;
+	// FK til nedslagsfelt (0016 Del B) — leveres av produsent_katalog-viewet
+	// (0023) og brukes av felt-avgrenset oppdagelse (WEB-T27, byggespec §10:
+	// kjøper ser kun produsenter i eget felt via core produsenterIFelt).
+	// null/utelatt = ikke felt-plassert (vises ikke i felt-avgrenset katalog).
+	nedslagsfelt_id?: ProdusentRad["nedslagsfelt_id"];
+	// WEB-T42 (angrl. § 9 a (1) b): true KUN når produsenten har avgitt
+	// egenerklæring om næringsdrivende-status (0028-flagget i
+	// produsent_katalog — avledet av naeringsdrivende_erklaering, aldri rå
+	// tidsstempel til katalogen). false = ingen erklæring registrert (seed/
+	// mobil-opprettede profiler) — visningen påstår da ALDRI «næringsdrivende».
+	naeringsdrivende: boolean;
 	// §18.3 core-avledninger (ikke DB-kolonner):
 	slug: string; // deterministisk slugify(id, navn), stabil SEO-URL
 	region: string; // utledet av nedslagsfelt (produsent.nedslagsfelt_id → nedslagsfelt.region)
@@ -463,4 +491,30 @@ export const VERIFIKASJON_STATUS_ETIKETT: Record<VerifikasjonStatus, string> = {
 /** Visningsnavn for ordning fra DB-rad (string) — ukjent verdi vises som-er. */
 export function ordningEtikett(ordning: string): string {
 	return ORDNING_ETIKETT[ordning as Ordning] ?? ordning;
+}
+
+// ------------------------------------------------------------------
+// Klasse-utledning (§5) — konsolidert fra inline mobil-skjermlogikk
+// (MOB-T01, spec/07 §P6): DB har historisk '1_kurant'/'2_ukurant' (M0) og
+// nyere 'A'/'B'/'E' (M3) i samme CHECK (parti_kvalitetsklasse_check, 0009).
+// Én normalisering, alle kanaler — aldri per-skjerm-mapping.
+// ------------------------------------------------------------------
+
+/** Normaliser kvalitetsklasse til kanonisk A/B/E; ukjent verdi → null. */
+export function kanoniskKlasse(klasse: string): "A" | "B" | "E" | null {
+	if (klasse === "A" || klasse === "1_kurant") return "A";
+	if (klasse === "B") return "B";
+	if (klasse === "E" || klasse === "2_ukurant") return "E";
+	return null;
+}
+
+/** «Reddet»-slutning (§5): klasse E (inkl. historisk 2_ukurant). */
+export function erReddetKlasse(klasse: string): boolean {
+	return kanoniskKlasse(klasse) === "E";
+}
+
+/** Visningsetikett for rå klasse-verdi via kanonisk form (KLASSE_ETIKETT). */
+export function klasseEtikett(klasse: string): string {
+	const kanonisk = kanoniskKlasse(klasse);
+	return kanonisk ? KLASSE_ETIKETT[kanonisk] : klasse;
 }

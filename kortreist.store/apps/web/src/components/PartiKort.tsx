@@ -14,6 +14,7 @@ import {
 	rabattProsent,
 } from "@/lib/domene";
 import { enhetspris, jamforpris } from "@/lib/format";
+import { HjerteToggle } from "./HjerteToggle";
 import { KrBilde } from "./KrBilde";
 import { LeggIKurv } from "./LeggIKurv";
 import { Merkelapp } from "./Merkelapp";
@@ -29,12 +30,23 @@ const KLASSE_TONE: Record<Kvalitetsklasse, "klasse2" | "noytral"> = {
 	E: "klasse2",
 };
 
+// Avstand i km med ÉN desimal, nb-NO (konsekvent format, WEB-T27 §4.1:
+// «hentested + avstand fra kjøper»). Vises kun når call-site kan beregne
+// den ærlig (valgt nedslagsfelt → feltsenter, T26/T27) — aldri gjettet.
+const KM_FORMAT = new Intl.NumberFormat("nb-NO", {
+	minimumFractionDigits: 1,
+	maximumFractionDigits: 1,
+});
+
 export function PartiKort({
 	b,
 	vurdering,
+	avstandKm,
 }: {
 	b: BeriketParti;
 	vurdering?: { snitt: number; antall: number } | null;
+	/** Avstand kjøper→hentested i km (WEB-T27). Utelatt/null = vises ikke. */
+	avstandKm?: number | null;
 }) {
 	const { parti, produkt, produsent } = b;
 	const utsolgt = kjopbarMengde(parti) <= 0 || parti.status === "utsolgt";
@@ -43,9 +55,28 @@ export function PartiKort({
 	const stedOgRegion = [produsent.sted, produsent.region]
 		.filter(Boolean)
 		.join(", ");
+	// WEB-T42 (angrl. § 9 a (1) b + vilkår §2): selgerlinjen «Selges av …» per
+	// varekort, slik at forbrukeren får vern-informasjonen FØR kjøp.
+	// «(næringsdrivende)» KUN på grunnlag av lagret egenerklæring (0028-flagget
+	// via produsent_katalog) — uten erklæring vises navnet uten status-påstand
+	// (aldri falskt). Selger av rekord 'kortreist' (0001, §7): Kortreist selv
+	// er selger, og tilbyderen av markedsplassen er næringsdrivende (vilkår §2).
+	const selgerTekst =
+		parti.selger_av_rekord === "kortreist"
+			? "Selges av Kortreist (næringsdrivende)"
+			: `Selges av ${produsent.navn}${produsent.naeringsdrivende ? " (næringsdrivende)" : ""}`;
+	// Hentested + avstand på ÉN linje (én tekstnode — curl-/LLM-lesbar SSR).
+	// Uten avstand-prop er strengen identisk med før T27 (bakoverkompatibelt
+	// for /sok, WEB-T20). Avstand alene vises hvis hentested-navn mangler.
+	const henteTekst = [
+		parti.hentested ? `Henting: ${parti.hentested}` : null,
+		avstandKm != null ? `${KM_FORMAT.format(avstandKm)} km fra deg` : null,
+	]
+		.filter(Boolean)
+		.join(" · ");
 
 	return (
-		<article className="group flex flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow-md)]">
+		<article className="group relative flex flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow-md)]">
 			<Link href={`/vare/${parti.id}`} className="block">
 				<div className="relative aspect-[4/3]">
 					<KrBilde
@@ -63,13 +94,19 @@ export function PartiKort({
 					</div>
 				</div>
 			</Link>
+			{/* Favoritt (WEB-T22) — søsken av lenken (aldri knapp-i-lenke),
+			    posisjonert over bildets høyre hjørne. */}
+			<HjerteToggle
+				type="produkt"
+				malId={produkt.id}
+				navn={produkt.navn}
+				className="absolute right-3 top-3 z-10"
+			/>
 
 			<div className="flex flex-1 flex-col gap-2 p-4">
 				<div className="flex items-center justify-between gap-2 text-sm text-ink-2">
-					<span>
-						{produsent.navn}
-						{stedOgRegion ? ` · ${stedOgRegion}` : ""}
-					</span>
+					{/* ÉN tekstnode (template literal) — curl-/LLM-lesbar SSR. */}
+					<span>{`${selgerTekst}${stedOgRegion ? ` · ${stedOgRegion}` : ""}`}</span>
 				</div>
 				<Link href={`/vare/${parti.id}`}>
 					<h3 className="serif text-lg leading-tight text-ink group-hover:text-primary">
@@ -79,11 +116,10 @@ export function PartiKort({
 
 				<ProvenyBadge andel={parti.proveny_andel} className="self-start" />
 
-				{/* Hentested (§4.1). Avstand fra kjøper legges på når kjøper-geo
-				    finnes (WEB-T26) — vises ikke før den kan beregnes ærlig. */}
-				{parti.hentested && (
-					<p className="text-sm text-ink-3">{`Henting: ${parti.hentested}`}</p>
-				)}
+				{/* Hentested + avstand fra kjøper (§4.1, WEB-T27). Avstanden kommer
+				    fra call-site (feltsenter → hentested) — vises kun når den kan
+				    beregnes ærlig (valgt nedslagsfelt). */}
+				{henteTekst && <p className="text-sm text-ink-3">{henteTekst}</p>}
 
 				{vurdering && (
 					<Vurdering

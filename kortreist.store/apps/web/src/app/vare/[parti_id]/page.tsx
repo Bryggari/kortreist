@@ -9,6 +9,7 @@
 // RLS: anon ser kun pakkede partier med ledig mengde (0006) → ellers 404.
 
 import {
+	allergenVisning,
 	erRaaDrikkemelk,
 	validerMerkeFelter,
 } from "@kortreist/core/validering";
@@ -17,6 +18,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { HjerteToggle } from "@/components/HjerteToggle";
 import { JsonLd } from "@/components/JsonLd";
 import { KrBilde } from "@/components/KrBilde";
 import { LeggIKurv } from "@/components/LeggIKurv";
@@ -56,16 +58,25 @@ export async function generateMetadata({
 	const pris = prisInklMva(b.parti.pris_grunnlag);
 	const beskrivelse =
 		`${b.produkt.opphavshistorie || b.produkt.beskrivelse} ${enhetspris(pris, b.produkt.enhet)} inkl. mva.`.trim();
+	const fullBeskrivelse = b.parti.hentested
+		? `${beskrivelse} Hentes ${b.parti.hentested}.`
+		: beskrivelse;
+	// WEB-T09: komplett Open Graph — sidenivå-openGraph ERSTATTER rot-layoutens
+	// i sin helhet (Next-metadata arver ikke felt-for-felt), så url/siteName/
+	// locale settes her. og:image kun når produktet faktisk har bilde (ærlig
+	// fallback — aldri plassholderbilde).
 	return {
 		title: `${b.produkt.navn} fra ${b.produsent.navn}`,
-		description: b.parti.hentested
-			? `${beskrivelse} Hentes ${b.parti.hentested}.`
-			: beskrivelse,
+		description: fullBeskrivelse,
 		alternates: { canonical: `https://kortreist.store/vare/${b.parti.id}` },
 		openGraph: {
-			title: `${b.produkt.navn} fra ${b.produsent.navn}`,
-			description: b.produkt.beskrivelse || b.produkt.opphavshistorie,
 			type: "website",
+			locale: "nb_NO",
+			siteName: "Kortreist",
+			url: `https://kortreist.store/vare/${b.parti.id}`,
+			title: `${b.produkt.navn} fra ${b.produsent.navn}`,
+			description: fullBeskrivelse,
+			...(b.produkt.bilde_url ? { images: [b.produkt.bilde_url] } : {}),
 		},
 	};
 }
@@ -92,7 +103,23 @@ export default async function VareSide({
 	const rabatt = rabattProsent(b.parti);
 	const pris = prisInklMva(b.parti.pris_grunnlag);
 	const merking = lovpaalagtMerking(produkt);
+	// WEB-T40 (juridisk funn #19): allergener skal foreligge FØR kjøpet
+	// avsluttes — også for ikke-ferdigpakket mat (matinformasjonsforskriften
+	// jf. forordning (EU) 1169/2011 art. 14 nr. 1 a jf. nr. 2 og art. 44
+	// nr. 1 a). Ærlig §5-tilstand fra core: inneholder / ingen bekreftet /
+	// ikke oppgitt — aldri skjult, aldri implisitt allergenfri.
+	const allergener = allergenVisning(produkt.allergener);
 	const sted = [produsent.sted, produsent.region].filter(Boolean).join(", ");
+	// WEB-T42 (angrl. § 9 a (1) b + vilkår §2): «Selges av …» per vare, FØR
+	// kjøp. «(næringsdrivende)» påstås KUN på grunnlag av lagret egenerklæring
+	// (0028-flagget via produsent_katalog) — produsenter uten erklæring (seed/
+	// mobil-opprettet) vises uten status-påstand, aldri falskt. Selger av
+	// rekord 'kortreist' (0001, §7) = Kortreist selv er selger — tilbyderen av
+	// markedsplassen er per definisjon næringsdrivende (vilkår §2).
+	const selgesAv =
+		b.parti.selger_av_rekord === "kortreist"
+			? "Kortreist (næringsdrivende)"
+			: `${produsent.navn}${produsent.naeringsdrivende ? " (næringsdrivende)" : ""}`;
 
 	return (
 		<div className="kr-container py-8">
@@ -143,9 +170,18 @@ export default async function VareSide({
 						{produsent.navn}
 						{sted ? ` · ${sted}` : ""}
 					</Link>
-					<h1 className="serif mt-1 text-3xl text-ink md:text-4xl">
-						{produkt.navn}
-					</h1>
+					{/* Favoritt-produkt (WEB-T22) ved tittelen — optimistisk toggle. */}
+					<div className="mt-1 flex items-start justify-between gap-3">
+						<h1 className="serif text-3xl text-ink md:text-4xl">
+							{produkt.navn}
+						</h1>
+						<HjerteToggle
+							type="produkt"
+							malId={produkt.id}
+							navn={produkt.navn}
+							className="shrink-0"
+						/>
+					</div>
 
 					<div className="mt-3 flex flex-wrap items-center gap-3">
 						<ProvenyBadge andel={b.parti.proveny_andel} />
@@ -178,12 +214,30 @@ export default async function VareSide({
 								: `${fmtMengde(kjopbar, produkt.enhet)} igjen.`}
 						</p>
 
+						{/* Allergener FØR kjøpshandlingen (WEB-T40/funn #19 — art. 14
+						    nr. 1 a jf. nr. 2: «før kjøpet avsluttes»; veileder: lesbar
+						    uten å spørre betjeningen). Ren SSR-tekst (curl-lesbar),
+						    samme visuelle form som kjøpspanelets øvrige dl-rader. */}
+						<div
+							className="mt-4 rounded-md border border-border bg-subtle p-3 text-sm"
+							data-allergener={allergener.tilstand}
+						>
+							<span className="font-medium text-ink">Allergener: </span>
+							<span className="text-ink-2">{allergener.tekst}</span>
+						</div>
+
 						<div className="mt-4 space-y-2">
 							<VippsExpress partiId={b.parti.id} utsolgt={utsolgt} />
 							<LeggIKurv partiId={b.parti.id} utsolgt={utsolgt} full />
 						</div>
 
 						<dl className="mt-5 space-y-1.5 border-t border-border pt-4 text-sm">
+							{/* §9a(1)b-opplysningen — alltid med, som ÉN tekstnode
+							    (curl-/LLM-lesbar SSR, jf. PartiKort-konvensjonen). */}
+							<div className="flex justify-between gap-4">
+								<dt className="text-ink-3">Selges av</dt>
+								<dd className="text-right text-ink-2">{selgesAv}</dd>
+							</div>
 							{b.parti.hentested && (
 								<div className="flex justify-between gap-4">
 									<dt className="text-ink-3">Hentested</dt>
@@ -245,7 +299,16 @@ export default async function VareSide({
 
 				{/* Proveny-historie + verifikasjoner (0014) */}
 				<div className="rounded-lg border border-border bg-surface p-6">
-					<h2 className="serif text-xl text-ink">Fra {produsent.navn}</h2>
+					{/* Favoritt-produsent (WEB-T22) — følg produsenten. */}
+					<div className="flex items-start justify-between gap-3">
+						<h2 className="serif text-xl text-ink">Fra {produsent.navn}</h2>
+						<HjerteToggle
+							type="produsent"
+							malId={produsent.id}
+							navn={produsent.navn}
+							className="shrink-0"
+						/>
+					</div>
 					{produsent.historie && (
 						<p className="mt-3 text-ink-2">{produsent.historie}</p>
 					)}

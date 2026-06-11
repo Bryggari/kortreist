@@ -1,21 +1,33 @@
-// /sporing/[sporings_id] — offentlig chain-of-custody: opphav, historie, kjølekjede,
-// kart. Curl-/LLM-lesbar, full JSON-LD (§3.3/§4.6). QR deterministisk fra sporings_id.
+// /sporing/[sporings_id] — offentlig chain-of-custody SSR (WEB-T08, kanon §5/
+// funksjonsspec §3.3/§4.6): opphav, historie, append-only kjede (pakket→i bil→
+// levert/mottatt) med tid/sted, kjølekjede, kart. Curl-/LLM-lesbar uten JS,
+// full JSON-LD (§17). QR løses hit og rendres deterministisk fra sporings_id
+// (§14-R1 — ingen ekstern tjeneste).
+// Data: KUN via @kortreist/core/web/db mot Supabase (kanon §18.5 — mocken er
+// pensjonert her). KUN LESING av sporing — poster skrives i app/portal.
+// Kjeden er offentlig (RLS 0008) også når partiet er ute av katalogen; da
+// vises kjeden uten opphavskort (QR på emballasjen virker etter kjøp, §5).
 
+import { hentSporing } from "@kortreist/core/web/db";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { JsonLd } from "@/components/JsonLd";
 import { Kart } from "@/components/Kart";
 import { Merkelapp } from "@/components/Merkelapp";
-import { berikParti, partier, partiForSporingsId, sporinger } from "@/lib/data";
-import type { Sporing, SporingHendelse } from "@/lib/domene";
+import {
+	KLASSE_ETIKETT,
+	ordningEtikett,
+	type SporingHendelseType,
+	VERIFIKASJON_STATUS_ETIKETT,
+} from "@/lib/domene";
 import { dato, klokkeslett } from "@/lib/format";
 import { sporingJsonLd } from "@/lib/jsonld";
 import { qrSvg } from "@/lib/qr";
 
-export function generateStaticParams() {
-	return partier.map((p) => ({ sporings_id: p.sporings_id }));
-}
+// Én DB-lesning per request, delt mellom generateMetadata og siden.
+const lastSporing = cache(hentSporing);
 
 export async function generateMetadata({
 	params,
@@ -23,17 +35,34 @@ export async function generateMetadata({
 	params: Promise<{ sporings_id: string }>;
 }): Promise<Metadata> {
 	const { sporings_id } = await params;
-	const parti = partiForSporingsId(sporings_id);
-	const b = parti ? berikParti(parti) : null;
-	if (!b) return { title: "Sporing ikke funnet" };
+	const oppslag = await lastSporing(sporings_id);
+	if (!oppslag) return { title: "Sporing ikke funnet" };
+	const b = oppslag.beriket;
+	const tittel = b
+		? `Sporing ${sporings_id} — ${b.produkt.navn}`
+		: `Sporing ${sporings_id}`;
+	const beskrivelse = b
+		? `Chain-of-custody for ${b.produkt.navn} fra ${b.produsent.navn}. Append-only kjede med servertid per ledd.`
+		: `Chain-of-custody for sporings-ID ${sporings_id}. Append-only kjede med servertid per ledd.`;
+	const kanonisk = `https://kortreist.store/sporing/${sporings_id}`;
+	// WEB-T09: komplett Open Graph — sidenivå-openGraph erstatter rot-layoutens
+	// i sin helhet, så url/siteName/locale settes her.
 	return {
-		title: `Sporing ${sporings_id} — ${b.produkt.navn}`,
-		description: `Chain-of-custody for ${b.produkt.navn} fra ${b.produsent.navn}. Kjølekjede og opphav dokumentert per ledd.`,
-		alternates: { canonical: `https://kortreist.store/sporing/${sporings_id}` },
+		title: tittel,
+		description: beskrivelse,
+		alternates: { canonical: kanonisk },
+		openGraph: {
+			type: "website",
+			locale: "nb_NO",
+			siteName: "Kortreist",
+			url: kanonisk,
+			title: tittel,
+			description: beskrivelse,
+		},
 	};
 }
 
-const HENDELSE_ETIKETT: Record<SporingHendelse["hendelse"], string> = {
+const HENDELSE_ETIKETT: Record<SporingHendelseType, string> = {
 	pakket: "Pakket",
 	i_bil: "I bil",
 	levert: "Levert til hentepunkt",
@@ -52,31 +81,14 @@ export default async function SporingSide({
 	params: Promise<{ sporings_id: string }>;
 }) {
 	const { sporings_id } = await params;
-	const parti = partiForSporingsId(sporings_id);
-	const b = parti ? berikParti(parti) : null;
-	if (!b) notFound();
+	const oppslag = await lastSporing(sporings_id);
+	if (!oppslag) notFound();
 
-	// Bruk lagret sporingskjede, ellers syntetiser fra parti (minst «pakket»).
-	const sporing: Sporing = sporinger[sporings_id] ?? {
-		sporings_id,
-		parti_id: b.parti.id,
-		kjolekjede_ubrutt: true,
-		co2_spart_kg: 0,
-		svinn_reddet_kg:
-			b.parti.kvalitetsklasse === "2_ukurant" ? b.parti.mengde_tilgjengelig : 0,
-		poster: [
-			{
-				sekvens: 1,
-				hendelse: "pakket",
-				tid_server: b.parti.hoste_pakkedato,
-				sted: b.produsent.sted,
-				temp_sone: "kjøl",
-				aktor: b.produsent.navn,
-			},
-		],
-	};
-
+	const { sporing, beriket: b } = oppslag;
 	const qr = await qrSvg(sporings_id);
+	const produsentHarGeo = b
+		? b.produsent.lat !== 0 || b.produsent.lon !== 0
+		: false;
 
 	return (
 		<div className="kr-container py-10">
@@ -85,21 +97,31 @@ export default async function SporingSide({
 			<header className="mb-8">
 				<p className="font-mono text-sm text-ink-3">{sporings_id}</p>
 				<h1 className="serif mt-1 text-3xl text-ink">
-					Sporing: {b.produkt.navn}
+					{b ? `Sporing: ${b.produkt.navn}` : "Sporing"}
 				</h1>
-				<p className="mt-1 text-ink-2">
-					fra{" "}
-					<Link
-						href={`/produsent/${b.produsent.id}`}
-						className="font-medium text-primary hover:underline"
-					>
-						{b.produsent.navn}
-					</Link>{" "}
-					· {b.produsent.sted}
-				</p>
+				{b && (
+					<p className="mt-1 text-ink-2">
+						fra{" "}
+						<Link
+							href={`/produsent/${b.produsent.id}`}
+							className="font-medium text-primary hover:underline"
+						>
+							{b.produsent.navn}
+						</Link>
+						{b.produsent.sted ? ` · ${b.produsent.sted}` : ""}
+						{b.produsent.region ? `, ${b.produsent.region}` : ""}
+					</p>
+				)}
 				<div className="mt-4 flex flex-wrap gap-2">
 					{sporing.kjolekjede_ubrutt && (
 						<Merkelapp tone="verifisert">Kjølekjede ubrutt ✓</Merkelapp>
+					)}
+					{b && (
+						<Merkelapp
+							tone={b.parti.kvalitetsklasse === "E" ? "rabatt" : "noytral"}
+						>
+							{KLASSE_ETIKETT[b.parti.kvalitetsklasse]}
+						</Merkelapp>
 					)}
 					{sporing.co2_spart_kg > 0 && (
 						<Merkelapp tone="proveny">
@@ -115,37 +137,91 @@ export default async function SporingSide({
 			</header>
 
 			<div className="grid gap-10 lg:grid-cols-[1.5fr_1fr]">
-				{/* Tidslinje */}
+				{/* Append-only kjede, tid_server-sortert (§14-R5/R8) */}
 				<section>
 					<h2 className="serif mb-4 text-xl text-ink">Hendelsesforløp</h2>
-					<ol className="relative space-y-6 border-l-2 border-border pl-6">
-						{sporing.poster.map((post) => (
-							<li key={post.sekvens} className="relative">
-								<span className="absolute -left-[31px] top-1 grid h-5 w-5 place-items-center rounded-full border-2 border-primary bg-canvas">
-									<span className="h-2 w-2 rounded-full bg-primary" />
-								</span>
-								<div className="flex flex-wrap items-baseline justify-between gap-2">
-									<h3 className="font-medium text-ink">
-										{HENDELSE_ETIKETT[post.hendelse]}
-									</h3>
-									<time className="font-mono text-sm text-ink-3">
-										{klokkeslett(post.tid_server)}
-									</time>
-								</div>
-								<p className="text-sm text-ink-2">
-									{post.sted}
-									{post.temp_sone ? ` · ${SONE_ETIKETT[post.temp_sone]}` : ""}
-								</p>
-								{post.aktor && (
-									<p className="text-xs text-ink-3">{post.aktor}</p>
-								)}
-							</li>
-						))}
-					</ol>
+					{sporing.poster.length === 0 ? (
+						<p className="text-ink-2">Ingen sporingsposter registrert ennå.</p>
+					) : (
+						<ol className="relative space-y-6 border-l-2 border-border pl-6">
+							{sporing.poster.map((post) => (
+								<li key={post.sekvens} className="relative">
+									<span className="absolute -left-[31px] top-1 grid h-5 w-5 place-items-center rounded-full border-2 border-primary bg-canvas">
+										<span className="h-2 w-2 rounded-full bg-primary" />
+									</span>
+									<div className="flex flex-wrap items-baseline justify-between gap-2">
+										<h3 className="font-medium text-ink">
+											{HENDELSE_ETIKETT[post.hendelse]}
+										</h3>
+										<time
+											dateTime={post.tid_server}
+											className="font-mono text-sm text-ink-3"
+										>
+											{klokkeslett(post.tid_server)}
+										</time>
+									</div>
+									<p className="text-sm text-ink-2">
+										Ledd {post.sekvens}
+										{post.sted ? ` · ${post.sted}` : ""}
+										{post.temp_sone ? ` · ${SONE_ETIKETT[post.temp_sone]}` : ""}
+									</p>
+									{post.aktor && (
+										<p className="text-xs text-ink-3">{post.aktor}</p>
+									)}
+								</li>
+							))}
+						</ol>
+					)}
 					<p className="mt-6 text-xs text-ink-3">
 						Append-only register. Servertid er autoritativ. Hver post er
 						kryptografisk lenket til forrige i produksjon.
 					</p>
+
+					{/* Opphav + historie (§5: proveny — gård, navn, historie) */}
+					{b && (b.produsent.historie || b.produkt.opphavshistorie) && (
+						<div className="mt-10 rounded-lg border border-border bg-surface p-6">
+							<h2 className="serif text-xl text-ink">
+								Opphav: {b.produsent.navn}
+							</h2>
+							{b.produkt.opphavshistorie && (
+								<p className="mt-3 text-ink-2">{b.produkt.opphavshistorie}</p>
+							)}
+							{b.produsent.historie && (
+								<p className="mt-3 text-ink-2">{b.produsent.historie}</p>
+							)}
+							{b.produsent.verifikasjoner.length > 0 && (
+								<dl className="mt-4 divide-y divide-border text-sm">
+									{b.produsent.verifikasjoner.map((v) => (
+										<div
+											key={`${v.ordning}-${v.ekstern_id}`}
+											className="flex items-center justify-between gap-4 py-2"
+										>
+											<dt className="text-ink-2">
+												{ordningEtikett(v.ordning)}
+												{v.ekstern_id && (
+													<span className="ml-2 font-mono text-xs text-ink-3">
+														{v.ekstern_id}
+													</span>
+												)}
+											</dt>
+											<dd>
+												<Merkelapp
+													tone={
+														v.status === "verifisert" ? "verifisert" : "noytral"
+													}
+												>
+													{VERIFIKASJON_STATUS_ETIKETT[v.status]}
+													{v.verifisert_dato
+														? ` · ${dato(v.verifisert_dato)}`
+														: ""}
+												</Merkelapp>
+											</dd>
+										</div>
+									))}
+								</dl>
+							)}
+						</div>
+					)}
 				</section>
 
 				{/* QR + kart + fakta */}
@@ -161,37 +237,56 @@ export default async function SporingSide({
 						</p>
 					</div>
 
-					<Kart
-						lat={b.parti.hentested_lat}
-						lon={b.parti.hentested_lon}
-						etikett={b.parti.hentested}
-					/>
+					{produsentHarGeo && b && (
+						<Kart
+							lat={b.produsent.lat}
+							lon={b.produsent.lon}
+							etikett={[b.produsent.navn, b.produsent.sted]
+								.filter(Boolean)
+								.join(" · ")}
+						/>
+					)}
 
-					<dl className="rounded-lg border border-border bg-surface p-5 text-sm">
-						<div className="flex justify-between gap-4 py-1.5">
-							<dt className="text-ink-3">Produkt</dt>
-							<dd className="text-ink">{b.produkt.navn}</dd>
-						</div>
-						<div className="flex justify-between gap-4 py-1.5">
-							<dt className="text-ink-3">Kvalitetsklasse</dt>
-							<dd className="text-ink">
-								{b.parti.kvalitetsklasse === "1_kurant"
-									? "Klasse 1"
-									: "Klasse 2"}
-							</dd>
-						</div>
-						<div className="flex justify-between gap-4 py-1.5">
-							<dt className="text-ink-3">Best før</dt>
-							<dd className="text-ink">{dato(b.parti.holdbarhet)}</dd>
-						</div>
-					</dl>
+					{b && (
+						<dl className="rounded-lg border border-border bg-surface p-5 text-sm">
+							<div className="flex justify-between gap-4 py-1.5">
+								<dt className="text-ink-3">Produkt</dt>
+								<dd className="text-right text-ink">{b.produkt.navn}</dd>
+							</div>
+							<div className="flex justify-between gap-4 py-1.5">
+								<dt className="text-ink-3">Kvalitetsklasse</dt>
+								<dd className="text-ink">
+									{KLASSE_ETIKETT[b.parti.kvalitetsklasse]}
+								</dd>
+							</div>
+							{b.parti.hoste_pakkedato && (
+								<div className="flex justify-between gap-4 py-1.5">
+									<dt className="text-ink-3">Pakket</dt>
+									<dd className="text-ink">{dato(b.parti.hoste_pakkedato)}</dd>
+								</div>
+							)}
+							{b.parti.holdbarhet && (
+								<div className="flex justify-between gap-4 py-1.5">
+									<dt className="text-ink-3">Best før</dt>
+									<dd className="text-ink">{dato(b.parti.holdbarhet)}</dd>
+								</div>
+							)}
+						</dl>
+					)}
 
-					<Link
-						href={`/vare/${b.parti.id}`}
-						className="inline-block text-sm font-medium text-primary hover:underline"
-					>
-						Se varen i butikken →
-					</Link>
+					{b ? (
+						<Link
+							href={`/vare/${b.parti.id}`}
+							className="inline-block text-sm font-medium text-primary hover:underline"
+						>
+							Se varen i butikken →
+						</Link>
+					) : (
+						<p className="text-sm text-ink-3">
+							Partiet er ikke lenger i katalogen. Sporingskjeden over er det
+							varige registeret for denne sporings-ID-en.
+						</p>
+					)}
 				</aside>
 			</div>
 		</div>

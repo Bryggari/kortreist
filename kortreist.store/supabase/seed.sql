@@ -4,6 +4,10 @@
 -- Gjenskaper appens seed-datasett LOKALT (samme som hosted instans):
 --   * 130 produkter i 13 kategorier (Kortreist_Seed_varer.md / spec/04-seed-varer.md)
 --   * 6 produsenter: Huseby Gård (ole@bonde.no) + 5 syntetiske *@seed.kortreist.test
+--   * 1 nedslagsfelt «Larvik» (iVekst) fra packages/core/geo/felt-seed.ts —
+--     ALLE produsenter i feltet med sted/nedslagsfelt_id/lokasjon_geo, og
+--     hvert parti med hentested (lokalt REKO-/iVekst-punkt) + lokasjon_geo
+--     (WEB-T29, kanon §18.5: lokal matching — ikke spredning over fylker)
 --   * kunde kari@kunde.no
 --   * 1 parti per produkt via DB-RPC pakk_signer_hendelse_a (Hendelse A: parti +
 --     sporingspost + HACCP + salgsbilag-mal atomisk) — klasse A/B/E + rescue_story
@@ -61,13 +65,34 @@ begin
   update public.bruker set rolle = array['forbruker']::text[], er_seed = false where auth_user_id = '5eed0007-0000-4000-8000-000000000007';
 
   -- ==========================================================
+  -- Nedslagsfelt: Larvik/iVekst (T29 — kilde:
+  -- packages/core/geo/felt-seed.ts LARVIK_FELT_SEED; alle seed-produsenter
+  -- plasseres i dette feltet, kanon §18.5 / byggespec §10)
+  -- ==========================================================
+  insert into public.nedslagsfelt (
+    id, navn, kopano_partner, region, kommuner, postnr_prefiks,
+    senterpunkt, radius_km
+  ) values (
+    'a5b8c094-f149-4d28-837b-1698aa322540',
+    'Larvik',
+    'iVekst',
+    'Vestfold',
+    array['Larvik', 'Tjølling', 'Stavern', 'Kvelde', 'Hvarnes', 'Helgeroa']::text[],
+    array['32']::text[],
+    'SRID=4326;POINT(10.029 59.054)'::geography,
+    35
+  );
+
+  -- ==========================================================
   -- Produsent: Huseby Gård (ole → ole@bonde.no)
+  -- T29: Tjølling (Larvik-feltet) — hentested «REKO Larvik — Tjøllingvollen»
   -- ==========================================================
   perform set_config('request.jwt.claims', '{"sub":"5eed0001-0000-4000-8000-000000000001","role":"authenticated"}', false);
 
   insert into public.produsent (
     id, bruker_id, navn, historie, tags, er_seed,
-    mattilsynet_registrert, kvalitetsklasse_tillatelser, status, sted
+    mattilsynet_registrert, kvalitetsklasse_tillatelser, status, sted,
+    nedslagsfelt_id, lokasjon_geo
   ) values (
     '409f6e64-e9a2-a512-428b-f59cd589c265',
     (select id from public.bruker where auth_user_id = '5eed0001-0000-4000-8000-000000000001'),
@@ -78,7 +103,9 @@ begin
     true,
     '{A,B,E}'::text[],
     'aktiv',
-    'Tjølling'
+    'Tjølling',
+    'a5b8c094-f149-4d28-837b-1698aa322540',
+    st_setsrid(st_makepoint(10.116, 59.066), 4326)::geography
   );
   insert into public.verifikasjonsmetadata (
     id, eier_type, eier_id, ordning, ekstern_id, verifisert_dato, kilde_url, status
@@ -1145,14 +1172,23 @@ begin
     (current_date + 90), 24, 'kjøl', 'seed', 0.150, null
   );
 
+  -- T29: hentested for Huseby Gård sine partier → «REKO Larvik — Tjøllingvollen»
+  update public.parti p
+     set hentested = 'REKO Larvik — Tjøllingvollen',
+         lokasjon_geo = st_setsrid(st_makepoint(10.116, 59.066), 4326)::geography
+    from public.produkt k
+   where k.id = p.produkt_id and k.produsent_id = '409f6e64-e9a2-a512-428b-f59cd589c265';
+
   -- ==========================================================
   -- Produsent: Berg Fiskemottak (fisk → fisk@seed.kortreist.test)
+  -- T29: Stavern (Larvik-feltet) — hentested «Dampskipskaia, Stavern»
   -- ==========================================================
   perform set_config('request.jwt.claims', '{"sub":"5eed0002-0000-4000-8000-000000000002","role":"authenticated"}', false);
 
   insert into public.produsent (
     id, bruker_id, navn, historie, tags, er_seed,
-    mattilsynet_registrert, kvalitetsklasse_tillatelser, status, sted
+    mattilsynet_registrert, kvalitetsklasse_tillatelser, status, sted,
+    nedslagsfelt_id, lokasjon_geo
   ) values (
     'a88d4ae3-4697-5d00-203c-d12a79312dba',
     (select id from public.bruker where auth_user_id = '5eed0002-0000-4000-8000-000000000002'),
@@ -1163,7 +1199,9 @@ begin
     true,
     '{A,B,E}'::text[],
     'aktiv',
-    null
+    'Stavern',
+    'a5b8c094-f149-4d28-837b-1698aa322540',
+    st_setsrid(st_makepoint(10.035, 59.001), 4326)::geography
   );
   insert into public.verifikasjonsmetadata (
     id, eier_type, eier_id, ordning, ekstern_id, verifisert_dato, kilde_url, status
@@ -1323,14 +1361,23 @@ begin
     (current_date + 90), 549, 'kjøl', 'seed', 0.150, null
   );
 
+  -- T29: hentested for Berg Fiskemottak sine partier → «Dampskipskaia, Stavern»
+  update public.parti p
+     set hentested = 'Dampskipskaia, Stavern',
+         lokasjon_geo = st_setsrid(st_makepoint(10.035, 59.001), 4326)::geography
+    from public.produkt k
+   where k.id = p.produkt_id and k.produsent_id = 'a88d4ae3-4697-5d00-203c-d12a79312dba';
+
   -- ==========================================================
   -- Produsent: Haug Gårdsslakteri (kjott → kjott@seed.kortreist.test)
+  -- T29: Helgeroa (Larvik-feltet) — hentested «REKO Larvik — Helgeroa»
   -- ==========================================================
   perform set_config('request.jwt.claims', '{"sub":"5eed0003-0000-4000-8000-000000000003","role":"authenticated"}', false);
 
   insert into public.produsent (
     id, bruker_id, navn, historie, tags, er_seed,
-    mattilsynet_registrert, kvalitetsklasse_tillatelser, status, sted
+    mattilsynet_registrert, kvalitetsklasse_tillatelser, status, sted,
+    nedslagsfelt_id, lokasjon_geo
   ) values (
     '4ded4191-8891-e3c1-67c4-7eccc327229a',
     (select id from public.bruker where auth_user_id = '5eed0003-0000-4000-8000-000000000003'),
@@ -1341,7 +1388,9 @@ begin
     true,
     '{A,B,E}'::text[],
     'aktiv',
-    null
+    'Helgeroa',
+    'a5b8c094-f149-4d28-837b-1698aa322540',
+    st_setsrid(st_makepoint(9.86, 58.99), 4326)::geography
   );
   insert into public.verifikasjonsmetadata (
     id, eier_type, eier_id, ordning, ekstern_id, verifisert_dato, kilde_url, status
@@ -1651,14 +1700,23 @@ begin
     (current_date + 90), 89, 'kjøl', 'seed', 0.150, null
   );
 
+  -- T29: hentested for Haug Gårdsslakteri sine partier → «REKO Larvik — Helgeroa»
+  update public.parti p
+     set hentested = 'REKO Larvik — Helgeroa',
+         lokasjon_geo = st_setsrid(st_makepoint(9.86, 58.99), 4326)::geography
+    from public.produkt k
+   where k.id = p.produkt_id and k.produsent_id = '4ded4191-8891-e3c1-67c4-7eccc327229a';
+
   -- ==========================================================
   -- Produsent: Lia Gårdsysteri (meieri → meieri@seed.kortreist.test)
+  -- T29: Hvarnes (Larvik-feltet) — hentested «REKO Larvik — Hvarnes»
   -- ==========================================================
   perform set_config('request.jwt.claims', '{"sub":"5eed0004-0000-4000-8000-000000000004","role":"authenticated"}', false);
 
   insert into public.produsent (
     id, bruker_id, navn, historie, tags, er_seed,
-    mattilsynet_registrert, kvalitetsklasse_tillatelser, status, sted
+    mattilsynet_registrert, kvalitetsklasse_tillatelser, status, sted,
+    nedslagsfelt_id, lokasjon_geo
   ) values (
     '45bf790f-92b4-6f54-924c-ab9b608bdef6',
     (select id from public.bruker where auth_user_id = '5eed0004-0000-4000-8000-000000000004'),
@@ -1669,7 +1727,9 @@ begin
     true,
     '{A,B,E}'::text[],
     'aktiv',
-    null
+    'Hvarnes',
+    'a5b8c094-f149-4d28-837b-1698aa322540',
+    st_setsrid(st_makepoint(9.93, 59.32), 4326)::geography
   );
   insert into public.verifikasjonsmetadata (
     id, eier_type, eier_id, ordning, ekstern_id, verifisert_dato, kilde_url, status
@@ -1829,14 +1889,23 @@ begin
     (current_date + 90), 39, 'kjøl', 'seed', 0.150, null
   );
 
+  -- T29: hentested for Lia Gårdsysteri sine partier → «REKO Larvik — Hvarnes»
+  update public.parti p
+     set hentested = 'REKO Larvik — Hvarnes',
+         lokasjon_geo = st_setsrid(st_makepoint(9.93, 59.32), 4326)::geography
+    from public.produkt k
+   where k.id = p.produkt_id and k.produsent_id = '45bf790f-92b4-6f54-924c-ab9b608bdef6';
+
   -- ==========================================================
   -- Produsent: Dalen Bakeri & Mølle (bakeri → bakeri@seed.kortreist.test)
+  -- T29: Kvelde (Larvik-feltet) — hentested «REKO Larvik — Kvelde»
   -- ==========================================================
   perform set_config('request.jwt.claims', '{"sub":"5eed0005-0000-4000-8000-000000000005","role":"authenticated"}', false);
 
   insert into public.produsent (
     id, bruker_id, navn, historie, tags, er_seed,
-    mattilsynet_registrert, kvalitetsklasse_tillatelser, status, sted
+    mattilsynet_registrert, kvalitetsklasse_tillatelser, status, sted,
+    nedslagsfelt_id, lokasjon_geo
   ) values (
     '22bdb639-497b-b358-fb8e-d819a1bc58bd',
     (select id from public.bruker where auth_user_id = '5eed0005-0000-4000-8000-000000000005'),
@@ -1847,7 +1916,9 @@ begin
     true,
     '{A,B,E}'::text[],
     'aktiv',
-    null
+    'Kvelde',
+    'a5b8c094-f149-4d28-837b-1698aa322540',
+    st_setsrid(st_makepoint(10.001, 59.232), 4326)::geography
   );
   insert into public.verifikasjonsmetadata (
     id, eier_type, eier_id, ordning, ekstern_id, verifisert_dato, kilde_url, status
@@ -2007,14 +2078,23 @@ begin
     (current_date + 90), 38, 'ambient', 'seed', 0.150, null
   );
 
+  -- T29: hentested for Dalen Bakeri & Mølle sine partier → «REKO Larvik — Kvelde»
+  update public.parti p
+     set hentested = 'REKO Larvik — Kvelde',
+         lokasjon_geo = st_setsrid(st_makepoint(10.001, 59.232), 4326)::geography
+    from public.produkt k
+   where k.id = p.produkt_id and k.produsent_id = '22bdb639-497b-b358-fb8e-d819a1bc58bd';
+
   -- ==========================================================
   -- Produsent: Fjell Gårdsdrikke (drikke → drikke@seed.kortreist.test)
+  -- T29: Larvik (Larvik-feltet) — hentested «REKO Larvik — Larvik torg»
   -- ==========================================================
   perform set_config('request.jwt.claims', '{"sub":"5eed0006-0000-4000-8000-000000000006","role":"authenticated"}', false);
 
   insert into public.produsent (
     id, bruker_id, navn, historie, tags, er_seed,
-    mattilsynet_registrert, kvalitetsklasse_tillatelser, status, sted
+    mattilsynet_registrert, kvalitetsklasse_tillatelser, status, sted,
+    nedslagsfelt_id, lokasjon_geo
   ) values (
     'a56b5a39-53e5-3ea0-4793-3f3405c86523',
     (select id from public.bruker where auth_user_id = '5eed0006-0000-4000-8000-000000000006'),
@@ -2025,7 +2105,9 @@ begin
     true,
     '{A,B,E}'::text[],
     'aktiv',
-    null
+    'Larvik',
+    'a5b8c094-f149-4d28-837b-1698aa322540',
+    st_setsrid(st_makepoint(10.029, 59.054), 4326)::geography
   );
   insert into public.verifikasjonsmetadata (
     id, eier_type, eier_id, ordning, ekstern_id, verifisert_dato, kilde_url, status
@@ -2185,6 +2267,13 @@ begin
     (current_date + 90), 49, 'ambient', 'seed', 0.150, null
   );
 
+  -- T29: hentested for Fjell Gårdsdrikke sine partier → «REKO Larvik — Larvik torg»
+  update public.parti p
+     set hentested = 'REKO Larvik — Larvik torg',
+         lokasjon_geo = st_setsrid(st_makepoint(10.029, 59.054), 4326)::geography
+    from public.produkt k
+   where k.id = p.produkt_id and k.produsent_id = 'a56b5a39-53e5-3ea0-4793-3f3405c86523';
+
   -- ==========================================================
   -- Oles kvalitetsklasser (klasse E for reddet mat, B for 3+3, A ellers)
   -- ==========================================================
@@ -2208,9 +2297,10 @@ begin
   -- Rydd auth-kontekst etter seeding.
   perform set_config('request.jwt.claims', '', false);
 
-  raise notice '[seed] OK: % produkter, % produsenter, % forsøkspersoner',
+  raise notice '[seed] OK: % produkter, % produsenter, % forsøkspersoner, % nedslagsfelt',
     (select count(*) from public.produkt),
     (select count(*) from public.produsent),
-    (select count(*) from public.bruker);
+    (select count(*) from public.bruker),
+    (select count(*) from public.nedslagsfelt);
 end
 $seed$;
