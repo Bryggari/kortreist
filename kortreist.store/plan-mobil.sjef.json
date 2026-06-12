@@ -1,0 +1,89 @@
+{
+  "prosjekt": "Kortreist mobil — apps/mobil (Expo/RN-menneskeflate, adapter på samme base; paritet mot apps/web + sømløs agent→app-handoff)",
+  "spec": "spec/07-mobilflate-kanonisk.md",
+  "design": "spec/01-design-system.md",
+  "tasks": [
+    {
+      "id": "MOB-T01",
+      "ordre_path": "ordrer/MOB-T01.md",
+      "verify_command": "node scripts/verify-MOB-T01.js"
+    },
+    {
+      "id": "MOB-T02",
+      "ordre_path": "ordrer/MOB-T02.md",
+      "verify_command": "node scripts/verify-MOB-T02.js",
+      "depends_on": ["MOB-T01"]
+    },
+    {
+      "id": "MOB-T03",
+      "ordre_path": "ordrer/MOB-T03.md",
+      "verify_command": "node scripts/verify-MOB-T03.js"
+    },
+    {
+      "id": "MOB-T04",
+      "ordre_path": "ordrer/MOB-T04.md",
+      "verify_command": "node scripts/verify-MOB-T04.js",
+      "depends_on": ["MOB-T01"]
+    },
+    {
+      "id": "MOB-T05",
+      "ordre_path": "ordrer/MOB-T05.md",
+      "verify_command": "node scripts/verify-MOB-T05.js && node scripts/verify-design-native.js",
+      "depends_on": ["MOB-T01", "MOB-T02", "MOB-T03"]
+    },
+    {
+      "id": "MOB-T06",
+      "ordre_path": "ordrer/MOB-T06.md",
+      "verify_command": "node scripts/verify-MOB-T06.js && node scripts/verify-design-native.js",
+      "depends_on": ["MOB-T05"]
+    },
+    {
+      "id": "MOB-T07",
+      "ordre_path": "ordrer/MOB-T07.md",
+      "verify_command": "node scripts/verify-MOB-T07.js && node scripts/verify-design-native.js",
+      "depends_on": ["MOB-T01", "MOB-T02", "MOB-T03"]
+    },
+    {
+      "id": "MOB-T08",
+      "ordre_path": "ordrer/MOB-T08.md",
+      "verify_command": "node scripts/verify-MOB-T08.js && node scripts/verify-design-native.js",
+      "depends_on": ["MOB-T07"]
+    },
+    {
+      "id": "MOB-T09",
+      "ordre_path": "ordrer/MOB-T09.md",
+      "verify_command": "node scripts/verify-MOB-T09.js",
+      "depends_on": ["MOB-T01", "MOB-T02", "MOB-T04"]
+    },
+    {
+      "id": "MOB-T10",
+      "ordre_path": "ordrer/MOB-T10.md",
+      "verify_command": "node scripts/verify-MOB-T10.js && node scripts/verify-design-native.js",
+      "depends_on": ["MOB-T09"]
+    },
+    {
+      "id": "MOB-T11",
+      "ordre_path": "ordrer/MOB-T11.md",
+      "verify_command": "node scripts/verify-MOB-T11.js",
+      "depends_on": ["MOB-T09", "MOB-T10", "MOB-T04"]
+    },
+    {
+      "id": "MOB-T12",
+      "ordre_path": "ordrer/MOB-T12.md",
+      "verify_command": "node scripts/verify-MOB-T12.js && node scripts/verify-design-native.js",
+      "depends_on": ["MOB-T09", "MOB-T04"]
+    },
+    {
+      "id": "MOB-T13",
+      "ordre_path": "ordrer/MOB-T13.md",
+      "verify_command": "node scripts/verify-MOB-T13.js && node scripts/verify-design-native.js",
+      "depends_on": ["MOB-T10"]
+    },
+    {
+      "id": "MOB-T14",
+      "ordre_path": "ordrer/MOB-T14.md",
+      "verify_command": "node scripts/verify-MOB-T14.js",
+      "depends_on": ["MOB-T05", "MOB-T06", "MOB-T07", "MOB-T08", "MOB-T10", "MOB-T11", "MOB-T12", "MOB-T13"]
+    }
+  ]
+}

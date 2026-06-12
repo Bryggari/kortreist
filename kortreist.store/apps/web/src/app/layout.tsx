@@ -70,6 +70,17 @@ export default async function RootLayout({
 	return (
 		<html lang="nb" className={`${inter.variable} ${garamond.variable} h-full`}>
 			<body className="flex min-h-full flex-col">
+				{/* WEB-T47 (§M8 oppdagbarhet): peker til det maskin-først
+				    agent-manifestet på ALLE sider. Rendres som element (React
+				    hoister <link> til <head>) i stedet for Metadata-API-et:
+				    sider med egen `alternates` (canonical) ville ellers
+				    overstyrt og mistet lenken — metadata arves per toppnøkkel. */}
+				<link
+					rel="alternate"
+					type="application/json"
+					href={`${SITE}/.well-known/agent.json`}
+					title="Kortreist agent-manifest"
+				/>
 				<a
 					href="#hovedinnhold"
 					className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-on-primary"

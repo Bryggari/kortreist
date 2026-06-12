@@ -10,6 +10,11 @@
 // aldri her (§18.1.4).
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import {
+	type AnmeldelseMål,
+	type AnmeldelseSammendrag,
+	hentAnmeldelser as hentAnmeldelserKjerne,
+} from "../anmeldelse/lesModell";
 import type { Database } from "../db.types";
 import type { BeriketParti } from "../domene";
 import {
@@ -85,4 +90,19 @@ export async function hentSporing(
 	sporingsId: string,
 ): Promise<SporingOppslag | null> {
 	return hentSporingKjerne(lagWebServerKlient(), sporingsId);
+}
+
+// Anmeldelser (WEB-T33) — offentlig lesing under samme RLS som appen
+// (anmeldelse_select_offentlig, 0019). Skriving går IKKE her: API-ruten
+// /api/anmeldelse bruker den cookie-bundne sesjonsklienten (brukerens JWT)
+// så RLS kan håndheve verifisert-kjøper-gaten.
+export type {
+	AnmeldelseMål,
+	AnmeldelseSammendrag,
+} from "../anmeldelse/lesModell";
+
+export async function hentAnmeldelser(
+	mål: AnmeldelseMål,
+): Promise<AnmeldelseSammendrag> {
+	return hentAnmeldelserKjerne(lagWebServerKlient(), mål);
 }

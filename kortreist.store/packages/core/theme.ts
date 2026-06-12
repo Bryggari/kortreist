@@ -10,12 +10,18 @@ export const theme = {
 		borderStrong: "#D6CDBA",
 		textPrimary: "#1E2A22",
 		textSecondary: "#5B635A",
-		textTertiary: "#8A8F84",
+		// WEB-T46 (WCAG 1.4.3): #8A8F84 ga 2,7–3,3:1 mot lyse flater (under 4,5:1
+		// for normal tekst). #646960 gir ≥4,6:1 mot alle reelle bakgrunner
+		// (hvit, canvas, subtle, accent-/badge-tinter) og beholder muted karakter.
+		textTertiary: "#646960",
 		primary: "#2F5D3A", // dyp grønn — primær
 		primaryPressed: "#264C30",
 		onPrimary: "#FFFFFF",
 		accent: "#C2742D", // terrakotta — proveny/historie
-		accentPressed: "#A65F1F",
+		// WEB-T46 (WCAG 1.4.3): #A65F1F ga 4,0–4,3:1 som tekst på accent/12-tint
+		// (under 4,5:1). #9A5212 gir ≥4,8:1 på alle accent-tinter og dypere
+		// pressed-state for accent-knapp.
+		accentPressed: "#9A5212",
 		success: "#3B6D11",
 		warning: "#B8862F",
 		error: "#B23A2E", // tydelig rød tillatt (statisk); blink forbudt (lint)

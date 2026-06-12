@@ -10,10 +10,40 @@
 		"plugins": ["expo-router"],
 		"ios": {
 			"supportsTablet": false,
-			"bundleIdentifier": "no.kortreist.app"
+			"bundleIdentifier": "no.kortreist.app",
+			"associatedDomains": ["applinks:kortreist.store"]
 		},
 		"android": {
-			"package": "no.kortreist.app"
+			"package": "no.kortreist.app",
+			"intentFilters": [
+				{
+					"autoVerify": true,
+					"action": "VIEW",
+					"category": ["BROWSABLE", "DEFAULT"],
+					"data": [
+						{
+							"scheme": "https",
+							"host": "kortreist.store",
+							"path": "/kurv"
+						},
+						{
+							"scheme": "https",
+							"host": "kortreist.store",
+							"path": "/checkout"
+						},
+						{
+							"scheme": "https",
+							"host": "kortreist.store",
+							"pathPattern": "/vare/..*"
+						},
+						{
+							"scheme": "https",
+							"host": "kortreist.store",
+							"pathPattern": "/ordre/..*"
+						}
+					]
+				}
+			]
 		},
 		"web": {
 			"bundler": "metro"

@@ -1,3 +1,11 @@
+import {
+	erReddetKlasse,
+	KATEGORI_ETIKETT,
+	kanoniskKlasse,
+	type Kategori,
+	klasseEtikett,
+	type Tables,
+} from "@kortreist/core/domene";
 import { router } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -10,18 +18,21 @@ import { hentGjeldendeBruker } from "../../../lib/auth";
 import { supabase } from "../../../lib/supabase";
 import { theme } from "../../../theme";
 
-type PartiRad = {
-	id: string;
-	produkt_id: string;
-	kvalitetsklasse: string;
-	mengde_tilgjengelig: number;
-	mengde_reservert: number;
-	status: string;
-	sporings_id: string;
-	merking_navn: string | null;
-	holdbarhet: string | null;
-	opprettet: string;
-	produkt: { navn: string; kategori: string } | null;
+// Rad-typer avledet av genererte typer (db.types via core, §18.4-G4).
+type PartiRad = Pick<
+	Tables<"parti">,
+	| "id"
+	| "produkt_id"
+	| "kvalitetsklasse"
+	| "mengde_tilgjengelig"
+	| "mengde_reservert"
+	| "status"
+	| "sporings_id"
+	| "merking_navn"
+	| "holdbarhet"
+	| "opprettet"
+> & {
+	produkt: Pick<Tables<"produkt">, "navn" | "kategori"> | null;
 };
 
 const STATUS_ETIKETT: Record<string, string> = {
@@ -32,39 +43,15 @@ const STATUS_ETIKETT: Record<string, string> = {
 	kassert: "Kassert",
 };
 
-function klasseEtikett(klasse: string): string {
-	if (klasse === "A" || klasse === "1_kurant") return "A (førsteklasses)";
-	if (klasse === "B") return "B";
-	if (klasse === "E" || klasse === "2_ukurant") return "E (Reddet)";
-	return klasse;
-}
-
-// Normaliser kvalitetsklasse: DB har historisk '1_kurant'/'2_ukurant', nyere A/B/E.
+// Klasse-utledning (§5) og kategorietiketter fra core (MOB-T01):
+// klasseEtikett/kanoniskKlasse/erReddetKlasse i @kortreist/core/domene —
+// DB har historisk '1_kurant'/'2_ukurant' (M0) og nyere A/B/E (M3).
 function normalisertKlasse(klasse: string): "A" | "B" | "E" | "annet" {
-	if (klasse === "A" || klasse === "1_kurant") return "A";
-	if (klasse === "B") return "B";
-	if (klasse === "E" || klasse === "2_ukurant") return "E";
-	return "annet";
+	return kanoniskKlasse(klasse) ?? "annet";
 }
-
-const KATEGORI_ETIKETT: Record<string, string> = {
-	gronnsaker: "Grønnsaker",
-	frukt_baer: "Frukt & bær",
-	egg: "Egg",
-	honning: "Honning",
-	fisk_sjomat: "Fisk & sjømat",
-	kjott: "Kjøtt",
-	meieri_ost: "Meieri & ost",
-	bakst_korn: "Bakst & korn",
-	syltetoy_konserves: "Syltetøy & konserves",
-	drikke: "Drikke",
-	palegg_spekevarer: "Pålegg & spekevarer",
-	urter_krydder: "Urter & krydder",
-	reddet_mat: "Reddet mat",
-};
 
 function kategoriEtikett(slug: string): string {
-	return KATEGORI_ETIKETT[slug] ?? slug;
+	return KATEGORI_ETIKETT[slug as Kategori] ?? slug;
 }
 
 function erUtlopt(p: PartiRad): boolean {
@@ -296,8 +283,8 @@ export default function PartiListe() {
 						<Text style={styles.partiNavn}>
 							{p.produkt?.navn ?? p.merking_navn ?? "Ukjent produkt"}
 						</Text>
-						{p.kvalitetsklasse === "2_ukurant" ? (
-							<Merkelapp tekst="Klasse 2" variant="klasse2" />
+						{erReddetKlasse(p.kvalitetsklasse) ? (
+							<Merkelapp tekst="Reddet" variant="klasse2" />
 						) : null}
 					</View>
 					<View style={styles.partiRad}>

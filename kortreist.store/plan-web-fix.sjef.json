@@ -1,0 +1,12 @@
+{
+  "prosjekt": "Kortreist — FIX-løp: lukk fire åpne defekter fra live-verifisering 2026-06-12 (agent-fullfør-krasj, /ordre 500, angrerett-status i bekreftelse, beginOrder utenom core-terskel). FORUTSETNING: treet er frosset og committet (F1 + mobil + T33/T46) FØR start — ikke kjør mot et tre andre økter skriver på. Finn rotårsak før fix (Regel 4).",
+  "spec": "spec/06-maskinflate-kanonisk.md",
+  "design": "spec/01-design-system.md",
+  "tasks": [
+    {
+      "id": "FIX-T01",
+      "ordre_path": "ordrer/FIX-T01-runtime-konformitet.md",
+      "verify_command": "node scripts/verify-WEB-T35.js && node scripts/verify-WEB-T37.js && node scripts/verify-WEB-T39.js && node scripts/verify-MOB-T11.js && node scripts/verify-MOB-T14.js && node scripts/verify-konformanse-mobil.js && node scripts/verify-MOB-T10.js && node scripts/verify-WEB-T49.js"
+    }
+  ]
+}

@@ -3,7 +3,17 @@
 // Steg 2: Velg klasse A/B/E + mengde, pris, temp_sone, signatur, rescue_story (E).
 // Kaller RPC pakk_signer_hendelse_a_v2 fra supabase/migrations/0011.
 
-import type { TablesInsert } from "@kortreist/core/domene";
+import {
+	type Enhet,
+	ENHETER as ENHET_VERDIER,
+	KATEGORI_ETIKETT,
+	KATEGORIER as KATEGORI_VERDIER,
+	type Kategori,
+	type Kvalitetsklasse as KvalitetsklasseCore,
+	type Tables,
+	type TablesInsert,
+} from "@kortreist/core/domene";
+import type { TempSone } from "@kortreist/core/parti";
 import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -28,32 +38,14 @@ import { qrUrlFraSporingsId } from "../../../lib/qr";
 import { supabase } from "../../../lib/supabase";
 import { theme } from "../../../theme";
 
-type ProduktRad = {
-	id: string;
-	navn: string;
-	kategori: string;
-	enhet: string;
-};
+// Rad-/verdiregel-typer fra core (db.types + CHECK-speilene, §18.4-G4) —
+// appen eier ingen egen kategori-/enhet-/klasseliste (MOB-T01).
+type ProduktRad = Pick<Tables<"produkt">, "id" | "navn" | "kategori" | "enhet">;
 
-type Kvalitetsklasse = "A" | "B" | "E";
-type TempSone = "ambient" | "kjøl" | "frys";
+/** App-kanalen pakker med de kanoniske klassene A/B/E (0009). */
+type Kvalitetsklasse = Extract<KvalitetsklasseCore, "A" | "B" | "E">;
 
-type KanoniskKategori =
-	| "gronnsaker"
-	| "frukt_baer"
-	| "egg"
-	| "honning"
-	| "fisk_sjomat"
-	| "kjott"
-	| "meieri_ost"
-	| "bakst_korn"
-	| "syltetoy_konserves"
-	| "drikke"
-	| "palegg_spekevarer"
-	| "urter_krydder"
-	| "reddet_mat";
-
-type Enhet = "kg" | "stk" | "l" | "ml" | "g";
+type KanoniskKategori = Kategori;
 
 type Kvittering = {
 	parti_id: string;
@@ -64,29 +56,15 @@ type Kvittering = {
 	qr_url: string;
 };
 
-const KATEGORIER: { verdi: KanoniskKategori; etikett: string }[] = [
-	{ verdi: "gronnsaker", etikett: "Grønnsaker" },
-	{ verdi: "frukt_baer", etikett: "Frukt & bær" },
-	{ verdi: "egg", etikett: "Egg" },
-	{ verdi: "honning", etikett: "Honning" },
-	{ verdi: "fisk_sjomat", etikett: "Fisk & sjømat" },
-	{ verdi: "kjott", etikett: "Kjøtt" },
-	{ verdi: "meieri_ost", etikett: "Meieri & ost" },
-	{ verdi: "bakst_korn", etikett: "Bakst & korn" },
-	{ verdi: "syltetoy_konserves", etikett: "Syltetøy & konserves" },
-	{ verdi: "drikke", etikett: "Drikke" },
-	{ verdi: "palegg_spekevarer", etikett: "Pålegg & spekevarer" },
-	{ verdi: "urter_krydder", etikett: "Urter & krydder" },
-	{ verdi: "reddet_mat", etikett: "Reddet mat" },
-];
+// Verdiregler + etiketter fra core (KATEGORIER/KATEGORI_ETIKETT/ENHETER) —
+// aldri skjerm-egne lister (MOB-T01).
+const KATEGORIER: { verdi: KanoniskKategori; etikett: string }[] =
+	KATEGORI_VERDIER.map((k) => ({ verdi: k, etikett: KATEGORI_ETIKETT[k] }));
 
-const ENHETER: { verdi: Enhet; etikett: string }[] = [
-	{ verdi: "kg", etikett: "kg" },
-	{ verdi: "stk", etikett: "stk" },
-	{ verdi: "l", etikett: "l" },
-	{ verdi: "ml", etikett: "ml" },
-	{ verdi: "g", etikett: "g" },
-];
+const ENHETER: { verdi: Enhet; etikett: string }[] = ENHET_VERDIER.map((e) => ({
+	verdi: e,
+	etikett: e,
+}));
 
 const TEMP_SONER: { verdi: TempSone; etikett: string }[] = [
 	{ verdi: "ambient", etikett: "Ambient" },

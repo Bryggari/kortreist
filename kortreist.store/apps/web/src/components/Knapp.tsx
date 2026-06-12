@@ -12,7 +12,11 @@ const minH = "min-h-[44px]";
 
 const variants: Record<Variant, string> = {
 	primary: "bg-primary text-on-primary hover:bg-primary-pressed",
-	accent: "bg-accent text-on-primary hover:bg-accent-pressed",
+	// WEB-T46 (WCAG 1.4.3): hvit tekst på `accent` (#C2742D) ga 3,6:1 — under
+	// 4,5:1 for normal knappetekst. `accent-pressed` (#9A5212) gir 5,85:1.
+	// Hover mørkner ytterligere (brightness-95) så også hover-tilstand klarer AA.
+	accent:
+		"bg-accent-pressed text-on-primary hover:bg-accent-pressed hover:brightness-95",
 	secondary: "border border-border-strong bg-surface text-ink hover:bg-subtle",
 	ghost: "text-primary hover:bg-subtle",
 };

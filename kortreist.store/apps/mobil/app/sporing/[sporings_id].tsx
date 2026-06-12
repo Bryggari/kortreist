@@ -1,3 +1,4 @@
+import type { Tables } from "@kortreist/core/domene";
 import { useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -8,27 +9,21 @@ import { SkjermSkall } from "../../components/ui/SkjermSkall";
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
 
-type PartiOppslag = {
-	id: string;
-	sporings_id: string;
-	merking_navn: string | null;
-	merking_produsent: string | null;
-	merking_opphav: string | null;
-	produkt: {
-		navn: string;
-		kategori: string;
-		opphavshistorie: string | null;
-	} | null;
+// Rad-typer avledet av genererte typer (db.types via core, §18.4-G4).
+type PartiOppslag = Pick<
+	Tables<"parti">,
+	"id" | "sporings_id" | "merking_navn" | "merking_produsent" | "merking_opphav"
+> & {
+	produkt: Pick<
+		Tables<"produkt">,
+		"navn" | "kategori" | "opphavshistorie"
+	> | null;
 };
 
-type Sporingspost = {
-	id: string;
-	sekvens: number;
-	hendelse: string;
-	tid_enhet: string | null;
-	tid_server: string;
-	qr_ref: string | null;
-};
+type Sporingspost = Pick<
+	Tables<"sporingspost">,
+	"id" | "sekvens" | "hendelse" | "tid_enhet" | "tid_server" | "qr_ref"
+>;
 
 const HENDELSE_ETIKETT: Record<string, string> = {
 	pakket: "Pakket",

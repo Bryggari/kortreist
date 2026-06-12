@@ -1,0 +1,12 @@
+# MOB-T11 — Sømløs agent→app-handoff: deep/universal link + kurv-resolve, betal i app
+INPUT: spec/07 (§P5 LÅST, §P10.1 + §P10.3 LÅST); spec/06 §M6 (ACP-checkout som fasade over kurv+input), §M7b (N1/N2/N3); app.json scheme `kortreist`; core-rot `utkastFraCheckoutLinjer`/`byggOrdreUtkast`; web T49 (apps/json-handlingslag) som motpart.
+OUTPUT:
+  - **Transport fase 1 (denne ordren):** custom scheme `kortreist://` med stier `kurv`, `checkout`, `vare/<parti_id>`, `ordre/<id>` (samme path-navnerom som web-ruter). Linking-config deklarerer universal-link-domenet `kortreist.store` parameterisert — men signerte AASA/assetlinks-verdier (Apple Team ID, Android SHA-256) fylles ved deploy (WEB-T45), ikke her.
+  - **Resolve (LÅST §P10.3):** handoff-lenken peker, basen eier. Appen autentiserer brukeren og **leser samme kurv** (RLS) — ingen tilstand i lenken. Ordreutkast rekomputeres fra kurv + ev. agent-fylt checkout-input via core-rot-`utkastFraCheckoutLinjer` (samme funksjon agent/web bruker). INGEN sesjon-id→utkast-ordre-resolve — det finnes ingen persistert utkast-ordre; ordre oppstår først ved betaling.
+  - **Gate-kontinuitet:** agent-bekreftelser (N3) leses fra logg i basen (T37); ellers møter bruker gatene i appen (T10). Handoff eskalerer aldri tilgang utover agentens nivå.
+  - Bruker betaler i appen (simulert core-adapter, T12-vei).
+OPPRETT/ENDRE: apps/mobil/app/_layout.tsx + linking-config, apps/mobil/app/kurv|checkout (handoff-inngang som leser delt kurv + rekomputerer utkast via core-rot), apps/mobil/app.json (scheme + parameterisert universal-link-intent), scripts/verify-MOB-T11.js.
+SCOPE-LÅS: KUN handoff-transport + kurv-resolve. IKKE ny checkout-logikk (T10), IKKE agent-nøkkelutstedelse (T04/WEB-T49/jurist), IKKE signerte universal-link-verdier (WEB-T45). Ingen ny ordre-/sesjon-entitet.
+EVIDENSKRAV: E3 (cross-channel tilstand/tilgang).
+SELV-VERIFISERING: verify-MOB-T11.js: agent (apps/json N2) legger vare i kurv → `kortreist://kurv`/`checkout` åpner appen på samme konto → samme kurv + samme core-rekomputerte totaler uten ny skriv; handoff eskalerer ikke tilgang utover agentnivå; agent-logget gate-bekreftelse kreves ikke på nytt; betaling fullføres i app; ingen persistert utkast-ordre opprettet før betaling. Exit 0 kun hvis alle.
+ARGUS-MÅL: "en agent fyller kurv i apps/json, en scheme-lenke åpner appen på nøyaktig samme kurv, appen rekomputerer identisk utkast via core-rot, og bruker betaler — uten gjenskapt tilstand, uten konkurrerende sesjon-sannhet, uten tilgangseskalering"

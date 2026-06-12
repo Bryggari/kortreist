@@ -1,3 +1,4 @@
+import type { TablesInsert } from "@kortreist/core/domene";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -111,14 +112,16 @@ export default function OnboardingSkjerm() {
 			);
 			return;
 		}
-		const { error } = await supabase.from("produsent").insert({
+		// Insert-typen er generert fra skjemaet (db.types via core, §18.4-G4).
+		const nyProdusent: TablesInsert<"produsent"> = {
 			bruker_id: bruker.id,
 			orgnr: endeligOrgnr(),
 			navn: endeligNavn(),
 			mattilsynet_registrert: mattilsynetRegistrert,
 			kvalitetsklasse_tillatelser: valgteKategorier,
 			status: "aktiv",
-		});
+		};
+		const { error } = await supabase.from("produsent").insert(nyProdusent);
 		setLagrer(false);
 		if (error) {
 			setLagreFeil(oversettLagreFeil(error.message));

@@ -12,4 +12,5 @@ export {
 	terskelKravFor,
 	tilCheckoutLinjer,
 	utkastFraCheckoutLinjer,
+	validerKjøpsgater,
 } from "@kortreist/core/ordre";

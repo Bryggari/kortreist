@@ -1,0 +1,13 @@
+{
+  "prosjekt": "Kortreist maskinflate — apps/json (agent-kanal, kanon §19 / spec 06). Egen /sjef-sesjon, helst egen git-worktree. KJØRES ETTER baseline (T01-T34) og jus (T35-T44) er PASS, og FØR deploy (T45) — så hele siden (menneske + maskin) deployes samlet. FORUTSETNINGER (ikke depends_on her, ville vært dangling): T05-T08+T31+T32 (lese-flate), T10-T13+T35-T39 (server-gater for handlingslaget T49), T28 (seed-bilder for T52). Interne depends_on serialiserer apps/json-arbeid for å unngå fil-kollisjon.",
+  "spec": "spec/06-maskinflate-kanonisk.md",
+  "design": "spec/01-design-system.md",
+  "tasks": [
+    { "id": "WEB-T48", "ordre_path": "ordrer/WEB-T48.md", "verify_command": "node scripts/verify-WEB-T48.js" },
+    { "id": "WEB-T47", "ordre_path": "ordrer/WEB-T47.md", "verify_command": "node scripts/verify-WEB-T47.js", "depends_on": ["WEB-T48"] },
+    { "id": "WEB-T49", "ordre_path": "ordrer/WEB-T49.md", "verify_command": "node scripts/verify-WEB-T49.js", "depends_on": ["WEB-T48"] },
+    { "id": "WEB-T50", "ordre_path": "ordrer/WEB-T50.md", "verify_command": "node scripts/verify-WEB-T50.js", "depends_on": ["WEB-T49"] },
+    { "id": "WEB-T52", "ordre_path": "ordrer/WEB-T52.md", "verify_command": "node scripts/verify-WEB-T52.js", "depends_on": ["WEB-T47", "WEB-T49"] },
+    { "id": "WEB-T51", "ordre_path": "ordrer/WEB-T51.md", "verify_command": "node scripts/verify-WEB-T51.js", "depends_on": ["WEB-T49", "WEB-T52"] }
+  ]
+}

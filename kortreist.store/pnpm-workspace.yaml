@@ -11,6 +11,10 @@ allowBuilds:
   unrs-resolver: true
   supabase: true
   esbuild: true
+  # c2pa-node (ContentAuth/Adobe, pinnet 0.5.26): postinstall laster ned
+  # prebuilt nativ binær (Rust/Neon) for plattformen — kreves for C2PA-
+  # signering i bilde-pipelinen (WEB-T52).
+  c2pa-node: true
 
 minimumReleaseAgeExclude:
   - '@next/env@16.2.9'

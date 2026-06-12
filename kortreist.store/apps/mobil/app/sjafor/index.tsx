@@ -1,3 +1,4 @@
+import type { Database } from "@kortreist/core/db.types";
 import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -8,16 +9,14 @@ import { hentGjeldendeBruker } from "../../lib/auth";
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
 
-type RuteRad = {
-	rute_id: string;
-	ordre_id: string;
-	parti_id: string;
-	status: string;
-};
+// Rad-typen er generert fra RPC-signaturen (db.types, §18.4-G4) —
+// aldri en håndskrevet parallell modell.
+type RuteRad =
+	Database["public"]["Functions"]["min_plukkrute"]["Returns"][number];
 
 type BekreftResultat = {
 	auto_anvendt: boolean;
-	havnet_i_unntakskø: boolean;
+	havnet_i_unntaksko: boolean;
 	unntak_id?: string;
 	grunn?: string;
 	levering_id?: string;
@@ -80,7 +79,7 @@ export default function SjaforSkjerm() {
 			return;
 		}
 		const svar = data as BekreftResultat;
-		if (svar.havnet_i_unntakskø) {
+		if (svar.havnet_i_unntaksko) {
 			setVarsel(
 				`Ordre var ${svar.grunn ?? "endret"} — bekreftelsen er sendt til manuell avstemming.`,
 			);

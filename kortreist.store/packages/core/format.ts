@@ -54,6 +54,61 @@ export function jamforpris(belopPerEnhet: number, enhet: string): string {
 	}
 }
 
+export type EnhetsprisPer = "kg" | "L" | "stk";
+
+export type Enhetspris = {
+	/** Ferdig normalisert beløp inkl. 15 % mva per kg|L|stk (2 desimaler). */
+	verdi: number;
+	per: EnhetsprisPer;
+	unit_code: "KGM" | "LTR" | "H87";
+	/** Samme streng som menneskeflaten viser (jamforpris — kanal-paritet). */
+	tekst: string;
+};
+
+/**
+ * Normalisert enhetspris — SAMME omregning som jamforpris over (g→kg,
+ * ml→L ×1000; kg/l/stk direkte), men som ferdige tall + UN/CEFACT unitCode
+ * for strukturert data (WEB-T47/T48, spec/06 §M2/§M5: serveren regner,
+ * leseren leser). Promotert hit fra agent/lesing.ts — ÉN kilde for web-
+ * JSON-LD (referenceQuantity/priceSpecification) og agent-postene.
+ * `belopPerSalgsenhetInklMva` er B2C-prisen per salgsenhet (prisInklMva).
+ */
+export function enhetsprisNormalisert(
+	belopPerSalgsenhetInklMva: number,
+	enhet: string,
+): Enhetspris {
+	let verdi: number;
+	let per: EnhetsprisPer;
+	switch (enhet) {
+		case "kg":
+			verdi = belopPerSalgsenhetInklMva;
+			per = "kg";
+			break;
+		case "g":
+			verdi = belopPerSalgsenhetInklMva * 1000;
+			per = "kg";
+			break;
+		case "l":
+			verdi = belopPerSalgsenhetInklMva;
+			per = "L";
+			break;
+		case "ml":
+			verdi = belopPerSalgsenhetInklMva * 1000;
+			per = "L";
+			break;
+		default:
+			verdi = belopPerSalgsenhetInklMva;
+			per = "stk";
+	}
+	const unit_code = per === "kg" ? "KGM" : per === "L" ? "LTR" : "H87";
+	return {
+		verdi: Math.round(verdi * 100) / 100,
+		per,
+		unit_code,
+		tekst: jamforpris(belopPerSalgsenhetInklMva, enhet),
+	};
+}
+
 export function mengde(verdi: number, enhet: string): string {
 	const tall = new Intl.NumberFormat("nb-NO", {
 		maximumFractionDigits: 1,

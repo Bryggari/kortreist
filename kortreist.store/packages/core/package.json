@@ -5,6 +5,8 @@
 	"description": "Felles base for Kortreist: domenelogikk og adaptere delt av apps/mobil og apps/web (kanon §18). TypeScript-kilde transpileres av konsumerende bundler (Metro / Next).",
 	"exports": {
 		"./package.json": "./package.json",
+		"./agent/*": "./agent/*.ts",
+		"./anmeldelse/*": "./anmeldelse/*.ts",
 		"./geo": "./geo/index.ts",
 		"./geo/*": "./geo/*.ts",
 		"./web/*": "./web/*.ts",

@@ -1,0 +1,5 @@
+{
+  "_doc": "Bevisste unntak for verify-SIK-T01. Hver oppføring krever en begrunnelse i PR. Tom = ingen unntak (default-deny).",
+  "rls_av": [],
+  "view_definer": []
+}

@@ -251,6 +251,103 @@ export function terskelKravFor(
 	};
 }
 
+// ------------------------------------------------------------------
+// Kjøpsgate-HÅNDHEVINGEN (revisor-funn F1, 2026-06-11) — den ENE avvik/
+// terskel-avvisningen alle tre kanaler deler. Gate-PREDIKATENE bor alt i
+// core-rot (terskelKravFor over; avvik avledet av tilCheckoutLinjer/
+// avviksTekst). Det som tidligere var DUPLISERT web-lokalt — selve
+// BESLUTNINGEN «hvilke aksepter mangler → blokkér» (i apps/web/src/lib/
+// ordre.ts `beginOrder`, POST /api/vipps/start, mobil-kassen og agent-
+// fullfør) — er løftet HIT, slik at ingen kanal kan «logge uten å blokkere»
+// (kanon §18.1.4 / spec/07 §P5.3 / spec/06 §M6: gatene respekteres likt på
+// tvers av kanaler). Ren funksjon: prisbare linjer (DB-avledet) + varesummen
+// (core-kontrakten, utkast.sum_varer_inkl_mva) + bekreftelsessettene → dom.
+// Avvik vurderes FØR terskel (samme rekkefølge web alltid har håndhevet);
+// hver kanal mapper dommen til sin egen respons-/UI-form (og legger ev.
+// kanal-spesifikke gater — betalingsplikt-knapp § 16, ferskvare-kvittering
+// § 22 b — på toppen; de er presentasjon, ikke DB-avledet salgsgate).
+// ------------------------------------------------------------------
+
+/** Én avvikslinje (fkjl. § 15 (2)) som mangler uttrykkelig per-vare-aksept. */
+export type KjøpsgateAvvikMangel = {
+	parti_id: string;
+	produkt_navn: string;
+	/** Server-avledet opplyst avvik (avviksTekst) — aldri klient-påstått. */
+	avvik: string;
+};
+
+/** Bekreftelsene kjøperen har gitt (ferske + kryss-kanal, §P5.3). Sett av
+ *  parti-id-er + total-flagget; aldri klient-påståtte mengder/tekster. */
+export type Kjøpsgatebekreftelser = {
+	aksepterteAvvik: Iterable<string>;
+	bekreftedeTerskelLinjer: Iterable<string>;
+	terskelTotalBekreftet: boolean;
+};
+
+/** Dommen: om kjøpet kan gå, og nøyaktig hva som ev. mangler/er bekreftet. */
+export type Kjøpsgatedom = {
+	/** true KUN når både avvik (fkjl. § 15 (2)) og terskel (ehl. § 11) er
+	 *  fullt bekreftet. false = kjøpet MÅ blokkeres i kanalen. */
+	ok: boolean;
+	/** Avvikslinjer uten aksept (tom = alle akseptert). */
+	manglerAvvik: KjøpsgateAvvikMangel[];
+	/** Terskelkrav uten bekreftelse (linjer=[] og total=null = alt bekreftet). */
+	manglerTerskel: TerskelKrav;
+	/** Det FULLE terskelkravet (alle utløste linjer + total, uavhengig av
+	 *  bekreftelse) — til persistering/respons-metadata når dommen er ok. */
+	terskelKrav: TerskelKrav;
+	/** Alle avvikslinjers parti_id (uansett aksept) — til respons-metadata. */
+	avvikslinjer: string[];
+};
+
+/**
+ * Kjøpsgate-håndhevingen: gitt de prisbare linjene, varesummen og
+ * bekreftelsessettene — er kjøpet klart, og hva mangler/er bekreftet?
+ * ÉN kilde for web (beginOrder + /api/vipps/start), mobil-kassen og
+ * agent-fullfør (F1). Ingen sideeffekt; bekreftede mengder/tekster avledes
+ * alltid av DB-linjene her, aldri av kallets påstander.
+ */
+export function validerKjøpsgater(
+	linjer: CheckoutLinje[],
+	varesumInklMva: number,
+	bekreftelser: Kjøpsgatebekreftelser,
+): Kjøpsgatedom {
+	// Avvik (fkjl. § 15 (2)) — hver B/E-linje med opplyst avvik må være
+	// uttrykkelig akseptert per vare. Klasse A (avvik=null) utløser aldri.
+	const aksepterte = new Set(bekreftelser.aksepterteAvvik);
+	const manglerAvvik = linjer.flatMap((l) =>
+		typeof l.avvik === "string" && !aksepterte.has(l.parti_id)
+			? [{ parti_id: l.parti_id, produkt_navn: l.produkt_navn, avvik: l.avvik }]
+			: [],
+	);
+
+	// Terskel (ehl. § 11 / vilkår § 6) — utløste linjer og/eller total over
+	// terskel må være eksplisitt bekreftet. Under terskel kreves ingenting.
+	const terskelKrav = terskelKravFor(linjer, varesumInklMva);
+	const bekreftedeLinjer = new Set(bekreftelser.bekreftedeTerskelLinjer);
+	const manglerTerskelLinjer = terskelKrav.linjer.filter(
+		(t) => !bekreftedeLinjer.has(t.parti_id),
+	);
+	const manglerTerskelTotal =
+		terskelKrav.total !== null && bekreftelser.terskelTotalBekreftet !== true;
+
+	return {
+		ok:
+			manglerAvvik.length === 0 &&
+			manglerTerskelLinjer.length === 0 &&
+			!manglerTerskelTotal,
+		manglerAvvik,
+		manglerTerskel: {
+			linjer: manglerTerskelLinjer,
+			total: manglerTerskelTotal ? terskelKrav.total : null,
+		},
+		terskelKrav,
+		avvikslinjer: linjer
+			.filter((l) => typeof l.avvik === "string")
+			.map((l) => l.parti_id),
+	};
+}
+
 export type Hentested = {
 	navn: string;
 	lat: number;
@@ -341,4 +438,84 @@ export function henteSlotEtikett(id: string): string | null {
 	const dato = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
 	if (Number.isNaN(dato.getTime())) return null;
 	return `${ukedagFormat.format(dato)} kl. ${m[4].replace("-", "–")}`;
+}
+
+// ------------------------------------------------------------------
+// Ordre-VISNING (MOB-T13): totaler og linjebeløp fra DB-radene — i heltall
+// øre, aldri estimert. Web /ordre/[id] (T13) og core/epost/
+// send-ordrebekreftelse (T43) etablerte regnemåten; her er den som rene
+// core-funksjoner slik at mobil-ordresiden leser samme tall uten å regne
+// selv (§P2: appen er et vindu, ikke en kalkulator).
+// ------------------------------------------------------------------
+
+/** numeric-verdi fra DB → heltall øre, tap-fritt (samme kontrakt som
+ *  send-ordrebekreftelse/`/api/vipps/start`: flyttallsdrift er feil). */
+function dbBelopTilOre(verdi: number | string, felt: string): number {
+	const tall = Number(verdi);
+	const ore = Math.round(tall * 100);
+	if (
+		!Number.isFinite(tall) ||
+		Math.abs(tall * 100 - ore) > 1e-6 ||
+		!Number.isSafeInteger(ore)
+	) {
+		throw new Error(`${felt}=${verdi} er ikke et eksakt DB-beløp`);
+	}
+	return ore;
+}
+
+/** Ordresidens beløpslinjer i heltall øre — alle fra ordre-radens kolonner
+ *  (0007 skrev dem). Varesummen er differansen av de samme kolonnene. */
+export type OrdreTotaler = {
+	varerOre: number;
+	gebyrOre: number;
+	/** T39 (mfl. § 11 (4)): den aktivt valgte frivillige avrundingen — egen
+	 *  linje på ordresiden KUN når > 0, aldri bakt inn i varesummen. */
+	avrundOre: number;
+	bruttoOre: number;
+};
+
+/** Totaler fra ordre-radens DB-kolonner (belop_brutto/leveringsgebyr/
+ *  avrunding_til_stiftelse) — heltall øre, aldri estimert. */
+export function ordreTotaler(rad: {
+	belop_brutto: number | string;
+	leveringsgebyr: number | string;
+	avrunding_til_stiftelse: number | string;
+}): OrdreTotaler {
+	const bruttoOre = dbBelopTilOre(rad.belop_brutto, "belop_brutto");
+	const gebyrOre = dbBelopTilOre(rad.leveringsgebyr, "leveringsgebyr");
+	const avrundOre = dbBelopTilOre(
+		rad.avrunding_til_stiftelse,
+		"avrunding_til_stiftelse",
+	);
+	return {
+		varerOre: bruttoOre - gebyrOre - avrundOre,
+		gebyrOre,
+		avrundOre,
+		bruttoOre,
+	};
+}
+
+/** Linjebeløp i heltall øre fra ordrelinje-radens mengde × enhetspris —
+ *  half-up på øre-nivå, NØYAKTIG som Postgres' numeric(12,2)-koersjon og
+ *  send-ordrebekreftelse (én regnemåte i alle kanaler). */
+export function ordreLinjeBelopOre(
+	mengde: number | string,
+	enhetspris: number | string,
+): number {
+	const enhetsprisOre = dbBelopTilOre(enhetspris, "enhetspris");
+	const mengdeTall = Number(mengde);
+	const mengdeTusendeler = Math.round(mengdeTall * 1000);
+	if (
+		!Number.isFinite(mengdeTall) ||
+		Math.abs(mengdeTall * 1000 - mengdeTusendeler) > 1e-6 ||
+		!Number.isSafeInteger(mengdeTusendeler)
+	) {
+		throw new Error(`mengde=${mengde} er ikke et eksakt DB-beløp`);
+	}
+	const linjeTusendelsOre = enhetsprisOre * mengdeTusendeler;
+	if (!Number.isSafeInteger(linjeTusendelsOre)) {
+		throw new Error("linjebeløp utenfor trygt heltallsområde");
+	}
+	const rest = linjeTusendelsOre % 1000;
+	return (linjeTusendelsOre - rest) / 1000 + (rest >= 500 ? 1 : 0);
 }

@@ -1,13 +1,16 @@
 // qr.ts — deterministisk QR fra sporings_id (§4.6/§5). Ingen ekstern tjeneste i
 // transaksjon: genereres server-side til en data-URI. Samme input → samme QR.
+//
+// MOB-T13: payloaden er den KANONISKE sporingsside-URL-en fra core-rot
+// (sporingsideUrl) — samme funksjon mobil-QR-en koder, slik at web- og
+// app-QR bevist løses til samme side. Kun SVG-rendringen er web-spesifikk.
 
 import QRCode from "qrcode";
+import { sporingsideUrl } from "../qr";
 import { theme } from "../theme";
 
-const SITE = "https://kortreist.store";
-
 export function sporingUrl(sporingsId: string): string {
-	return `${SITE}/sporing/${sporingsId}`;
+	return sporingsideUrl(sporingsId);
 }
 
 /** Render QR som SVG-streng (deterministisk) som peker til sporingssiden. */

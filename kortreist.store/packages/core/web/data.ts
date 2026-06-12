@@ -4,7 +4,6 @@
 // bytte til ekte data ikke endrer UI-kontrakten.
 
 import type {
-	Anmeldelse,
 	BeriketParti,
 	Parti,
 	Produkt,
@@ -593,134 +592,9 @@ export const partier: Parti[] = [
 	},
 ];
 
-export const anmeldelser: Record<string, Anmeldelse[]> = {
-	"pr-egg": [
-		{
-			id: "a1",
-			navn: "Kari N.",
-			rating: 5,
-			verifisert_kjoper: true,
-			dato: "2026-05-28",
-			tekst: "Plommene er nesten oransje. Aldri kjøpt butikkegg siden.",
-		},
-		{
-			id: "a2",
-			navn: "Ola M.",
-			rating: 5,
-			verifisert_kjoper: true,
-			dato: "2026-05-20",
-			tekst: "Friske og store. Henting på stasjonen var smidig.",
-		},
-		{
-			id: "a3",
-			navn: "Lene T.",
-			rating: 4,
-			verifisert_kjoper: true,
-			dato: "2026-05-12",
-			tekst: "Veldig gode. Skulle ønske de hadde flere på lager.",
-		},
-		{
-			id: "a4",
-			navn: "Bjørn H.",
-			rating: 5,
-			verifisert_kjoper: true,
-			dato: "2026-05-03",
-			tekst: "Smaken på eggerøra ble en helt annen. Anbefales.",
-		},
-		{
-			id: "a5",
-			navn: "Mette S.",
-			rating: 4,
-			verifisert_kjoper: false,
-			dato: "2026-04-29",
-			tekst: "Gode egg, men kort hentevindu for min del.",
-		},
-	],
-	"pr-torsk": [
-		{
-			id: "b1",
-			navn: "Trond V.",
-			rating: 5,
-			verifisert_kjoper: true,
-			dato: "2026-06-05",
-			tekst: "Så fersk at den nesten beveget seg. Fast og fin.",
-		},
-		{
-			id: "b2",
-			navn: "Siri L.",
-			rating: 5,
-			verifisert_kjoper: true,
-			dato: "2026-05-30",
-			tekst: "Sporingen viste hele veien fra kaia. Tillitsvekkende.",
-		},
-		{
-			id: "b3",
-			navn: "Geir A.",
-			rating: 4,
-			verifisert_kjoper: true,
-			dato: "2026-05-22",
-			tekst: "Nydelig torsk. Litt dyrt, men verdt det.",
-		},
-		{
-			id: "b4",
-			navn: "Hanne R.",
-			rating: 5,
-			verifisert_kjoper: true,
-			dato: "2026-05-15",
-			tekst: "Beste torsken jeg har hatt på lenge.",
-		},
-		{
-			id: "b5",
-			navn: "Pål E.",
-			rating: 4,
-			verifisert_kjoper: true,
-			dato: "2026-05-08",
-			tekst: "Topp kvalitet og rask levering.",
-		},
-	],
-	"pr-honning": [
-		{
-			id: "c1",
-			navn: "Astrid B.",
-			rating: 5,
-			verifisert_kjoper: true,
-			dato: "2026-05-26",
-			tekst: "Smaker eng og sommer. Helt rå og fin konsistens.",
-		},
-		{
-			id: "c2",
-			navn: "Knut F.",
-			rating: 5,
-			verifisert_kjoper: true,
-			dato: "2026-05-19",
-			tekst: "Krystalliserer fint — tegn på ekte ubehandlet honning.",
-		},
-		{
-			id: "c3",
-			navn: "Ingrid D.",
-			rating: 4,
-			verifisert_kjoper: true,
-			dato: "2026-05-10",
-			tekst: "Veldig god. Bruker den i te hver morgen.",
-		},
-		{
-			id: "c4",
-			navn: "Tom S.",
-			rating: 5,
-			verifisert_kjoper: true,
-			dato: "2026-05-02",
-			tekst: "Glasset er pent også — fint å gi bort.",
-		},
-		{
-			id: "c5",
-			navn: "Eli M.",
-			rating: 5,
-			verifisert_kjoper: false,
-			dato: "2026-04-25",
-			tekst: "Min faste honning nå.",
-		},
-	],
-};
+// Anmeldelses-mocken er pensjonert (WEB-T33): produktsiden leser nå ekte
+// anmeldelser fra anmeldelse-tabellen via @kortreist/core/anmeldelse/lesModell
+// (0019, kanon §18.5). Snitt/antall/sortering bor i read-modellen, ikke her.
 
 // Sporingskjeder per sporings_id (append-only, tid_server autoritativ).
 export const sporinger: Record<string, Sporing> = {
@@ -824,18 +698,6 @@ export function partierForProdusent(produsentId: string): Parti[] {
 		.map((p) => p.id);
 	return partier.filter((pa) => produktIder.includes(pa.produkt_id));
 }
-export function anmeldelserForProdukt(produktId: string): Anmeldelse[] {
-	return anmeldelser[produktId] ?? [];
-}
-export function snittVurdering(
-	produktId: string,
-): { snitt: number; antall: number } | null {
-	const a = anmeldelserForProdukt(produktId);
-	if (a.length === 0) return null;
-	const snitt = a.reduce((s, x) => s + x.rating, 0) / a.length;
-	return { snitt: Math.round(snitt * 10) / 10, antall: a.length };
-}
-
 // Read-model-typen bor i ../domene (WEB-T05) — re-eksporteres her så
 // eksisterende mock-konsumenter (sider som ennå ikke er portet) kompilerer.
 export type { BeriketParti };

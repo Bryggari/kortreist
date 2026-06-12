@@ -16,11 +16,13 @@ import {
 	erRaaDrikkemelk,
 	validerMerkeFelter,
 } from "@kortreist/core/validering";
-import { hentBeriketParti } from "@kortreist/core/web/db";
+import { hentAnmeldelser, hentBeriketParti } from "@kortreist/core/web/db";
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { Anmeldelser } from "@/components/Anmeldelser";
 import { HjerteToggle } from "@/components/HjerteToggle";
 import { JsonLd } from "@/components/JsonLd";
 import { KrBilde } from "@/components/KrBilde";
@@ -49,6 +51,7 @@ import {
 } from "@/lib/format";
 import { productJsonLd } from "@/lib/jsonld";
 import { lovpaalagtMerking } from "@/lib/merking";
+import { lagSupabaseServerKlient } from "@/lib/supabase-ssr";
 
 // Én DB-lesning per request, delt mellom generateMetadata og siden.
 const lastParti = cache(hentBeriketParti);
@@ -89,8 +92,10 @@ export async function generateMetadata({
 
 export default async function VareSide({
 	params,
+	searchParams,
 }: {
 	params: Promise<{ parti_id: string }>;
+	searchParams: Promise<{ anmeldelse?: string }>;
 }) {
 	const { parti_id } = await params;
 	const b = await lastParti(parti_id);
@@ -136,6 +141,45 @@ export default async function VareSide({
 		b.parti.selger_av_rekord === "kortreist"
 			? "Kortreist (næringsdrivende)"
 			: `${produsent.navn}${produsent.naeringsdrivende ? " (næringsdrivende)" : ""}`;
+
+	// WEB-T33: anmeldelser (§4.8 / §18.4-G3). LESE går via core mot tabellen
+	// (anmeldelse_select_offentlig, 0019) — anon-lesbar, lave ratinger vises
+	// ærlig. Varens anmeldelser = parti-spesifikke + produkt-brede.
+	// SKRIVE-flaten vises KUN for innlogget bruker med betalt ordrelinje på
+	// varen: vi utleder retten server-side via er_verifisert_kjoper (0019),
+	// samme funksjon RLS bruker — UI lover aldri en skrive-flate RLS ville
+	// avvist (ingen falsk affordance, ingen mørke mønstre).
+	const { anmeldelse: anmeldelseKvittering } = await searchParams;
+	const supabaseSesjon = lagSupabaseServerKlient(await cookies());
+	const {
+		data: { user: anmelder },
+	} = await supabaseSesjon.auth.getUser();
+	const [anmeldelser, kanSkrive] = await Promise.all([
+		hentAnmeldelser({ partiId: b.parti.id, produktId: produkt.id }),
+		(async () => {
+			if (!anmelder) return false;
+			const brukerRes = await supabaseSesjon.from("bruker").select("id");
+			const brukerId = (brukerRes.data ?? [])[0]?.id;
+			if (!brukerId) return false;
+			const { data: erKjoper } = await supabaseSesjon.rpc(
+				"er_verifisert_kjoper",
+				{
+					p_bruker_id: brukerId,
+					p_parti_id: b.parti.id,
+					p_produkt_id: produkt.id,
+				},
+			);
+			return erKjoper === true;
+		})(),
+	]);
+	const kvittering =
+		anmeldelseKvittering === "ok" ||
+		anmeldelseKvittering === "ugyldig" ||
+		anmeldelseKvittering === "avvist" ||
+		anmeldelseKvittering === "uinnlogget" ||
+		anmeldelseKvittering === "feil"
+			? anmeldelseKvittering
+			: null;
 
 	return (
 		<div className="kr-container py-8">
@@ -405,6 +449,16 @@ export default async function VareSide({
 					</Link>
 				</div>
 			</section>
+
+			{/* Anmeldelser (WEB-T33, §4.8) — lese for alle, skrive kun for
+			    verifiserte kjøpere (RLS-gaten utledet server-side). */}
+			<Anmeldelser
+				partiId={b.parti.id}
+				sammendrag={anmeldelser}
+				kanSkrive={kanSkrive}
+				erInnlogget={Boolean(anmelder)}
+				kvittering={kvittering}
+			/>
 		</div>
 	);
 }

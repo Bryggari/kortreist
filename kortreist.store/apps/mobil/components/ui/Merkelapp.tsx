@@ -1,9 +1,16 @@
-// Merkelapp — liten pill for klasse 2 / rabatt / verifisert / advarsel.
+// Merkelapp — liten pill for klasse 2 / rabatt / verifisert / advarsel /
+// nøytral / proveny (MOB-T05: native paritet med web Merkelapp-tonene).
 
 import { StyleSheet, Text, View } from "react-native";
 import { theme } from "../../theme";
 
-type Variant = "klasse2" | "rabatt" | "verifisert" | "advarsel";
+type Variant =
+	| "klasse2"
+	| "rabatt"
+	| "verifisert"
+	| "advarsel"
+	| "noytral"
+	| "proveny";
 
 type Props = {
 	tekst: string;
@@ -38,6 +45,16 @@ function farger_for(variant: Variant): { bg: string; fg: string } {
 			};
 		case "advarsel":
 			return { bg: theme.color.warning, fg: theme.color.onPrimary };
+		case "noytral":
+			return { bg: theme.color.subtle, fg: theme.color.textSecondary };
+		case "proveny":
+			// Paritet med web-tonen `bg-accent/12 text-accent-pressed`:
+			// 12 % alfa (0x1F) lagt på token-fargen — theme er fortsatt eneste
+			// fargekilde (ingen rå fargeverdi her).
+			return {
+				bg: `${theme.color.accent}1F`,
+				fg: theme.color.accentPressed,
+			};
 	}
 }
 

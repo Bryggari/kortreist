@@ -1,5 +1,5 @@
 {
-  "prosjekt": "Kortreist nettside — juridisk samsvarspakke (BESLUTNINGSLISTE #10-20). EGEN /sjef-sesjon, parallelt spor. FORUTSETNING: kjøres mot samme repo ETTER at baseline-tasks i plan-web.sjef.json er PASS — T34 krever T31; T35/T38/T40 krever T06; T35/T36/T37/T39/T43 krever T11/T12; T37/T38 krever T10; T41 krever T05/T18; T42 krever T15; T43 krever T13; T44 krever T26. Disse er bevisst IKKE depends_on her (ville vært dangling i en frittstaaende fil) — de er prerequisitter, ikke interne kanter. Interne depends_on serialiserer kun tasks som redigerer samme fil (checkout/page.tsx, produktside, ordre.ts).",
+  "prosjekt": "Kortreist nettside — juridisk samsvarspakke (BESLUTNINGSLISTE #10-20). EGEN /sjef-sesjon, parallelt spor. FORUTSETNING: kjøres mot samme repo ETTER at baseline-tasks i plan-web.sjef.json er PASS — T34 krever T31; T35/T38/T40 krever T06; T35/T36/T37/T39/T43 krever T11/T12; T37/T38 krever T10; T41 krever T05/T18; T42 krever T15; T43 krever T13; T44 krever T26; T33 (anmeldelser) krever T06/T31/T32 (alle bygget) og serialiseres etter T35 fordi begge redigerer vare-siden. Disse er bevisst IKKE depends_on her (ville vært dangling i en frittstaaende fil) — de er prerequisitter, ikke interne kanter. Interne depends_on serialiserer kun tasks som redigerer samme fil (checkout/page.tsx, produktside, ordre.ts). T33 lagt inn 2026-06-11 (revisor): lå i master-planen men i ingen kjørbar delplan.",
   "spec": "spec/02-nettside-byggespec.md",
   "design": "spec/01-design-system.md",
   "tasks": [
@@ -71,6 +71,14 @@
       "verify_command": "node scripts/verify-WEB-T39.js && node scripts/verify-design.js",
       "depends_on": [
         "WEB-T37"
+      ]
+    },
+    {
+      "id": "WEB-T33",
+      "ordre_path": "ordrer/WEB-T33.md",
+      "verify_command": "node scripts/verify-WEB-T33.js && node scripts/verify-design.js",
+      "depends_on": [
+        "WEB-T35"
       ]
     }
   ]

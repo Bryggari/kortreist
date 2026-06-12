@@ -1,0 +1,27 @@
+{
+  "prosjekt": "Kortreist — gjenstående arbeid (3 oppgaver). Hele bygget (web baseline T00-T32+T34-T44, jus-gater T35-T39, mobil MOB-T01-T14, agentflate apps/json T47-T52) har verify-script og er bygget. Dette løpet lukker resten: anmeldelser (T33), WCAG-audit (T46), og deploy (T45, MANUELT GATET — ikke autonomt). FORUTSETNINGER (bygget, ikke depends_on her): T33 krever T06/T31/T32; T46 auditerer hele den bygde siden; T45 krever at både menneske- (web+mobil) og maskinflate (apps/json) er PASS + eier-godkjenning + domenet kortreist.store. UAVKLART: runtime-grønt mot levende Supabase (port 54322) og F1-patch (validerKjøpsgater i core-rot, kalt+blokkerende i MOB-T10/WEB-T49) må bekreftes i bygg før T45.",
+  "spec": "spec/02-nettside-byggespec.md",
+  "design": "spec/01-design-system.md",
+  "tasks": [
+    {
+      "id": "WEB-T33",
+      "ordre_path": "ordrer/WEB-T33.md",
+      "verify_command": "node scripts/verify-WEB-T33.js && node scripts/verify-design.js"
+    },
+    {
+      "id": "WEB-T46",
+      "ordre_path": "ordrer/WEB-T46.md",
+      "verify_command": "node scripts/verify-WEB-T46.js"
+    },
+    {
+      "id": "WEB-T45",
+      "ordre_path": "ordrer/WEB-T45.md",
+      "verify_command": "node scripts/verify-WEB-T45.js",
+      "manuell_gate": true,
+      "depends_on": [
+        "WEB-T33",
+        "WEB-T46"
+      ]
+    }
+  ]
+}

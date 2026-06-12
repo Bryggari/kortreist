@@ -21,9 +21,9 @@ import {
 	henteSlotEtikett,
 	hentestederFra,
 	type TerskelKrav,
-	terskelKravFor,
 	tilCheckoutLinjer,
 	utkastFraCheckoutLinjer,
+	validerKjøpsgater,
 } from "@kortreist/core/ordre";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
@@ -256,43 +256,27 @@ export async function beginOrder(
 		};
 	}
 
-	// WEB-T38 (fkjl. § 15 (2) — «uttrykkelig og særskilt aksepterte dette
-	// avviket»): hver avviksklasse-linje (B/E — avvik avledet av DB-raden i
-	// core) MÅ være uttrykkelig akseptert per vare. Generelle vilkår er ikke
-	// nok (N2/funn #17). Klasse A-linjer har avvik=null og passerer uendret.
-	const aksepterte = new Set(input.aksepterte_avvik ?? []);
-	const manglerAksept = linjer.flatMap((l) =>
-		typeof l.avvik === "string" && !aksepterte.has(l.parti_id)
-			? [{ parti_id: l.parti_id, produkt_navn: l.produkt_navn, avvik: l.avvik }]
-			: [],
-	);
-	if (manglerAksept.length > 0) {
-		return { status: "avvik_ikke_akseptert", mangler: manglerAksept };
-	}
-
 	// Per-linje-kontrakten (§7) — alle beløp fra DB-radene lest over.
 	const utkast = utkastFraCheckoutLinjer(linjer, input.leveringsvalg);
 
-	// WEB-T37 (ehandelsloven § 11 d / vilkår § 6 — «For uvanlig store mengder
-	// ber vi deg bekrefte særskilt før kjøpet gjennomføres»): mengde over
-	// terskel (per vare og/eller varesum, core-regelen terskelKravFor på
-	// DB-kurvens linjer) MÅ være eksplisitt bekreftet. Under terskel kreves
-	// ingenting — flyten er uendret. Bindings-bevis, ikke samtykke-banner.
-	const terskelKrav = terskelKravFor(linjer, utkast.sum_varer_inkl_mva);
-	const bekreftedeLinjer = new Set(input.terskel_bekreftede_linjer ?? []);
-	const manglerTerskelLinjer = terskelKrav.linjer.filter(
-		(t) => !bekreftedeLinjer.has(t.parti_id),
-	);
-	const manglerTerskelTotal =
-		terskelKrav.total !== null && input.terskel_total_bekreftet !== true;
-	if (manglerTerskelLinjer.length > 0 || manglerTerskelTotal) {
-		return {
-			status: "terskel_ikke_bekreftet",
-			mangler: {
-				linjer: manglerTerskelLinjer,
-				total: manglerTerskelTotal ? terskelKrav.total : null,
-			},
-		};
+	// Kjøpsgatene (WEB-T38 fkjl. § 15 (2) avvik + WEB-T37 ehl. § 11 / vilkår
+	// § 6 terskel) håndheves av core-rot validerKjøpsgater — den ENE delte
+	// avvisningen (revisor-funn F1), slik at web, mobil og agent blokkerer
+	// identisk. Avvik vurderes før terskel (uendret rekkefølge). Bekreftelser
+	// er bindings-bevis, ikke samtykke-banner: under terskel kreves ingenting.
+	const dom = validerKjøpsgater(linjer, utkast.sum_varer_inkl_mva, {
+		aksepterteAvvik: input.aksepterte_avvik ?? [],
+		bekreftedeTerskelLinjer: input.terskel_bekreftede_linjer ?? [],
+		terskelTotalBekreftet: input.terskel_total_bekreftet === true,
+	});
+	if (dom.manglerAvvik.length > 0) {
+		return { status: "avvik_ikke_akseptert", mangler: dom.manglerAvvik };
+	}
+	if (
+		dom.manglerTerskel.linjer.length > 0 ||
+		dom.manglerTerskel.total !== null
+	) {
+		return { status: "terskel_ikke_bekreftet", mangler: dom.manglerTerskel };
 	}
 
 	// Hentested må være ett av kurvens faktiske hentesteder (server-sannhet).
@@ -343,15 +327,13 @@ export async function beginOrder(
 		// Server-bekreftet: nøyaktig de avvikslinjene som ER akseptert (alle,
 		// ellers hadde utkastet vært avvist over) — klienten bærer settet
 		// videre til betalingsstarten.
-		aksepterte_avvik: linjer
-			.filter((l) => typeof l.avvik === "string")
-			.map((l) => l.parti_id),
+		aksepterte_avvik: dom.avvikslinjer,
 		// Server-bekreftet terskel-tilstand (WEB-T37): nøyaktig de utløste
 		// linjene og total-flagget som ER bekreftet (alle, ellers hadde
 		// utkastet vært avvist over) — bæres videre til betalingsstarten.
 		terskel_bekreftelse: {
-			linjer: terskelKrav.linjer.map((t) => t.parti_id),
-			total: terskelKrav.total !== null,
+			linjer: dom.terskelKrav.linjer.map((t) => t.parti_id),
+			total: dom.terskelKrav.total !== null,
 		},
 		utkast,
 	};

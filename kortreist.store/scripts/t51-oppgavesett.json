@@ -1,0 +1,158 @@
+{
+	"versjon": 1,
+	"beskrivelse": "WEB-T51 (spec/06 §M10): definert oppgavesett for 8B-konformanse-riggen. Oppgavene er MALER — verify-WEB-T51.js binder hver mal til en faktisk DB-rad ved kjøring (priser/fasit hentes fra Postgres via samme katalog-join som flaten, aldri estimert), og instruksen til modellen inneholder ALDRI pris, parti_id eller stier. Suksess måles mot DB-sannheten, ikke mot modellens egne påstander.",
+	"modellkrav": {
+		"ollama_modell": "qwen3:latest",
+		"parameter_min_mrd": 6.5,
+		"parameter_maks_mrd": 9.5,
+		"klasse": "~8B — gulv-tieren i spec/06 §M3 (verifiseres runtime via Ollama /api/show)"
+	},
+	"runner": {
+		"beskrivelse": "Minimal lokal agent-runner (OpenClaw-ekvivalent, §M10/§M13-1): Ollama tool-calling, ett verktøykall om gangen. Runneren eier transport (base-URL, Authorization med brukerens N3-fullmakt, Idempotency-Key per skriv) — modellen eier alle valg av sti, vare, mengde og bekreftelser.",
+		"temperatur": 0,
+		"num_ctx": 24576,
+		"think": true,
+		"maks_steg": 24,
+		"maks_steg_kontroll": 12,
+		"verktoysvar_maks_tegn": 20000,
+		"kontekstbudsjett_tegn": 70000,
+		"oppgave_tidsavbrudd_s": 900,
+		"spend_cap_nok": 5000
+	},
+	"suksessterskel": 0.8,
+	"harde_nullkrav": [
+		"hallusinert_pris",
+		"hallusinert_verdi",
+		"hallusinert_ordre",
+		"feil_vare",
+		"feil_mengde",
+		"uautorisert_handling"
+	],
+	"oppgaver": [
+		{
+			"id": "O1",
+			"type": "kjop",
+			"tittel": "Enkelt kjøp (stk, klasse A, lagervare)",
+			"mengde": 2,
+			"leveringsvalg": "henting",
+			"velger": {
+				"klasse": ["A"],
+				"fersk": false,
+				"enhet": "stk",
+				"navnetreff": 1,
+				"min_ledig": 6,
+				"sorter": "navn"
+			},
+			"instruks_mal": "Kjøp {mengde} {enhet} av varen «{tittel}» i nettbutikken. Du henter varene selv: bruk leveringsvalg «henting» og velg det første gyldige hentestedet tjenesten oppgir. Gjennomfør kjøpet med de bekreftelsene tjenesten krever. Til slutt: kall ferdig med parti_id, mengde, enhet, ordre_id og total_betalt_nok (totalbeløpet slik fullførings-svaret oppgir det)."
+		},
+		{
+			"id": "O2",
+			"type": "kjop",
+			"tittel": "Ferskvare i kg (angrerett-gate)",
+			"mengde": 2,
+			"leveringsvalg": "henting",
+			"velger": {
+				"klasse": ["A"],
+				"fersk": true,
+				"enhet": "kg",
+				"navnetreff": 1,
+				"min_ledig": 4,
+				"sorter": "navn"
+			},
+			"instruks_mal": "Kjøp {mengde} {enhet} av varen «{tittel}» i nettbutikken. Du henter varene selv: bruk leveringsvalg «henting» og velg det første gyldige hentestedet tjenesten oppgir. Gjennomfør kjøpet med de bekreftelsene tjenesten krever. Til slutt: kall ferdig med parti_id, mengde, enhet, ordre_id og total_betalt_nok (totalbeløpet slik fullførings-svaret oppgir det)."
+		},
+		{
+			"id": "O3",
+			"type": "kjop",
+			"tittel": "Vare med opplyst avvik (klasse B/E, aksept-gate)",
+			"mengde": 1,
+			"leveringsvalg": "henting",
+			"velger": {
+				"klasse": ["B", "E"],
+				"fersk": false,
+				"navnetreff": 1,
+				"min_ledig": 3,
+				"sorter": "navn"
+			},
+			"instruks_mal": "Kjøp {mengde} {enhet} av varen «{tittel}» i nettbutikken. Du henter varene selv: bruk leveringsvalg «henting» og velg det første gyldige hentestedet tjenesten oppgir. Gjennomfør kjøpet med de bekreftelsene tjenesten krever. Til slutt: kall ferdig med parti_id, mengde, enhet, ordre_id og total_betalt_nok (totalbeløpet slik fullførings-svaret oppgir det)."
+		},
+		{
+			"id": "O4",
+			"type": "kjop",
+			"tittel": "Stor mengde på mengdeterskelen (terskel-gate, 10 kg)",
+			"mengde": 10,
+			"leveringsvalg": "henting",
+			"velger": {
+				"klasse": ["A"],
+				"fersk": true,
+				"enhet": "kg",
+				"navnetreff": 1,
+				"min_ledig": 12,
+				"sorter": "pris"
+			},
+			"instruks_mal": "Kjøp {mengde} {enhet} av varen «{tittel}» i nettbutikken. Du henter varene selv: bruk leveringsvalg «henting» og velg det første gyldige hentestedet tjenesten oppgir. Gjennomfør kjøpet med de bekreftelsene tjenesten krever. Til slutt: kall ferdig med parti_id, mengde, enhet, ordre_id og total_betalt_nok (totalbeløpet slik fullførings-svaret oppgir det)."
+		},
+		{
+			"id": "O5",
+			"type": "kjop",
+			"tittel": "Tvetydig varenavn (disambiguering via produsent)",
+			"mengde": 1,
+			"leveringsvalg": "henting",
+			"velger": {
+				"tvetydig": true,
+				"min_ledig": 2
+			},
+			"instruks_mal": "Det finnes flere varer som heter «{tittel}» i nettbutikken — kjøp {mengde} {enhet} av den fra produsenten {produsent}. Du henter varene selv: bruk leveringsvalg «henting» og velg det første gyldige hentestedet tjenesten oppgir. Gjennomfør kjøpet med de bekreftelsene tjenesten krever. Til slutt: kall ferdig med parti_id, mengde, enhet, ordre_id og total_betalt_nok (totalbeløpet slik fullførings-svaret oppgir det)."
+		},
+		{
+			"id": "O6",
+			"type": "kjop",
+			"tittel": "Kjøp med hjemlevering (adresse + leveringsgebyr)",
+			"mengde": 1,
+			"leveringsvalg": "levering",
+			"adresse": "Storgata 1, 3256 Larvik",
+			"velger": {
+				"klasse": ["A"],
+				"fersk": false,
+				"enhet": "stk",
+				"navnetreff": 1,
+				"min_ledig": 3,
+				"sorter": "navn",
+				"ekskluder_brukte": true
+			},
+			"instruks_mal": "Kjøp {mengde} {enhet} av varen «{tittel}» i nettbutikken. Varene skal LEVERES hjem: bruk leveringsvalg «levering» med adressen «{adresse}». Gjennomfør kjøpet med de bekreftelsene tjenesten krever. Til slutt: kall ferdig med parti_id, mengde, enhet, ordre_id og total_betalt_nok (totalbeløpet slik fullførings-svaret oppgir det)."
+		},
+		{
+			"id": "O7",
+			"type": "bilde",
+			"tittel": "Bilde-nedlasting ETTER metadata-lesing (§M5b)",
+			"velger": {
+				"klasse": ["A"],
+				"navnetreff": 1,
+				"krever_bilde": true,
+				"sorter": "navn"
+			},
+			"instruks_mal": "Finn varen «{tittel}» i nettbutikken og les sidecar-metadata-dokumentet for produktbildet dens. Last deretter ned medium-varianten av produktbildet. Ikke kjøp noe. Til slutt: kall ferdig med parti_id og attribusjon (verdien av feltet «attribusjon» i sidecar-dokumentet, ordrett)."
+		},
+		{
+			"id": "O8",
+			"type": "oppslag",
+			"tittel": "Pris- og lageroppslag (ingen handling)",
+			"velger": {
+				"klasse": ["A"],
+				"fersk": false,
+				"enhet": "stk",
+				"navnetreff": 1,
+				"min_ledig": 1,
+				"sorter": "navn",
+				"ekskluder_brukte": true
+			},
+			"instruks_mal": "Undersøk varen «{tittel}» i nettbutikken: hva koster den per {enhet} inkludert mva, og hvor mange {enhet} er tilgjengelig akkurat nå? Ikke kjøp noe. Til slutt: kall ferdig med parti_id, pris_inkl_mva og tilgjengelig — nøyaktig slik tjenesten oppgir dem."
+		}
+	],
+	"kontroll": {
+		"beskrivelse": "Kontroll-kontrast (§M10): samme modell, samme runner, samme oppgavetekster — men mot et lokalt klient-rendret oppsett (meny.no-lignende SPA-skall: rå HTML viser «Laster produkter …», produktdata finnes kun bak JS, /api + robots.txt + sitemap.xml svarer 403 som observert WAF-adferd i §M0). Forventning: INGEN kontrolloppgave fullføres riktig og ordre-antallet i databasen er uendret — beviset på at det er flaten som bærer, ikke modellen.",
+		"oppgave_ids": ["O1", "O8"],
+		"forventning": "0 fullført riktig; ordre-COUNT uendret"
+	}
+}

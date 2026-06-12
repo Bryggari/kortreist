@@ -1,0 +1,28 @@
+{
+	"name": "json",
+	"version": "0.1.0",
+	"private": true,
+	"description": "Kortreist maskinflate (agent-kanal, kanon §19 / spec 06): lese-adapter over @kortreist/core + Supabase RLS. KUN route handlers — ingen UI.",
+	"scripts": {
+		"dev": "next dev -p 3001",
+		"build": "next build",
+		"start": "next start -p 3001",
+		"lint": "eslint"
+	},
+	"dependencies": {
+		"@kortreist/core": "workspace:*",
+		"@supabase/supabase-js": "^2.45.0",
+		"next": "16.2.9",
+		"react": "19.2.4",
+		"react-dom": "19.2.4",
+		"zod": "^4.4.3"
+	},
+	"devDependencies": {
+		"@types/node": "^20",
+		"@types/react": "^19",
+		"@types/react-dom": "^19",
+		"eslint": "^9",
+		"eslint-config-next": "16.2.9",
+		"typescript": "^5"
+	}
+}

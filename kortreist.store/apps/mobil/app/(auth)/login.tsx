@@ -5,7 +5,19 @@ import { Knapp } from "../../components/ui/Knapp";
 import { SkjermSkall } from "../../components/ui/SkjermSkall";
 import { TekstFelt } from "../../components/ui/TekstFelt";
 import { hentSesjon, loggInn, lyttPåAuth } from "../../lib/auth";
+import { hentOgNullstillHandoffMaal } from "../../lib/linking";
 import { theme } from "../../theme";
+
+/** MOB-T11 (§P5): etter innlogging returneres brukeren til handoff-målet
+ *  (f.eks. /kurv fra en agent-lenke) — basen eier tilstanden, så skjermen
+ *  der leser samme delte kurv under RLS. Uten mål: hjem som før. */
+function tilbakeEtterInnlogging() {
+	router.replace(
+		(hentOgNullstillHandoffMaal() ?? "/") as Parameters<
+			typeof router.replace
+		>[0],
+	);
+}
 
 export default function LoginSkjerm() {
 	const [epost, setEpost] = useState("");
@@ -18,12 +30,12 @@ export default function LoginSkjerm() {
 		(async () => {
 			const sesjon = await hentSesjon();
 			if (aktiv && sesjon.ok && sesjon.sesjon) {
-				router.replace("/");
+				tilbakeEtterInnlogging();
 			}
 		})();
 		const sub = lyttPåAuth((sesjon) => {
 			if (sesjon) {
-				router.replace("/");
+				tilbakeEtterInnlogging();
 			}
 		});
 		return () => {
@@ -45,7 +57,7 @@ export default function LoginSkjerm() {
 			setFeil(res.feil);
 			return;
 		}
-		router.replace("/");
+		tilbakeEtterInnlogging();
 	}
 
 	return (

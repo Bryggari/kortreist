@@ -5,12 +5,26 @@
 // WEB-T05: ingen import fra ./data (mock) — modulen er datakilde-nøytral.
 // BeriketParti kommer fra domene-read-modellen; vurdering sendes inn av
 // call-site (DB-anmeldelser når de finnes, §18.5).
+//
+// WEB-T47 (agent-guardrails, kanon §17/§19 + spec/06 §M5/§M11): Offer
+// utvides additivt med maskinlesbar enhets-, mengde- og retur-semantikk —
+// UN/CEFACT `unitCode`, `priceSpecification` (UnitPriceSpecification med
+// `referenceQuantity` = normalisert pris per kg/L/stk, samme omregning som
+// jamførprisen i HTML), `eligibleQuantity` (maxValue = kjøpbar mengde — gjør
+// 50-kg-feilen maskinlesbart unormal), `availableQuantity`/`inventoryLevel`
+// og `hasMerchantReturnPolicy` (MerchantReturnNotPermitted for ferskvare per
+// angrl. § 22 b / WEB-T35, endelig 14-dagers vindu ellers, §§ 20–21). Alt
+// avledes av SAMME core-funksjoner som menneske-HTML og agent-flaten
+// (R-W4: ingen drift); agent/jsonld.ts arver feltene herfra.
+import { ANGRERETT_FORKLARING, angrerettStatus } from "../validering";
 import {
 	type BeriketParti,
 	kjopbarMengde,
 	prisInklMva,
 	type Sporing,
+	UNITCODE_FOR_ENHET,
 } from "./domene";
+import { enhetsprisNormalisert } from "./format";
 import { lovpaalagtMerking } from "./merking";
 
 const SITE = "https://kortreist.store";
@@ -33,6 +47,79 @@ function availabilityFraParti(b: BeriketParti): string {
 		return "https://schema.org/OutOfStock";
 	if (b.parti.status === "i_transport") return "https://schema.org/PreOrder";
 	return "https://schema.org/InStock";
+}
+
+/**
+ * Retur-policy per vare (WEB-T47/T35, angrl. § 8 (1) k — opplyses FØR
+ * avtaleinngåelse): ferskvare (angrerettStatus med jsonb-override fra T31)
+ * → MerchantReturnNotPermitted (§ 22 b); ellers endelig 14-dagers vindu
+ * (§§ 20–21). description er SAMME forklaringstekst som produktside/kasse
+ * viser (ANGRERETT_FORKLARING — én kilde, fakta ikke instruksjon).
+ */
+function merchantReturnPolicy(b: BeriketParti): Json {
+	const status = angrerettStatus(b.produkt.kategori, b.produkt.angrerett);
+	return status === "unntatt_ferskvare"
+		? {
+				"@type": "MerchantReturnPolicy",
+				returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
+				description: ANGRERETT_FORKLARING.unntatt_ferskvare,
+			}
+		: {
+				"@type": "MerchantReturnPolicy",
+				returnPolicyCategory:
+					"https://schema.org/MerchantReturnFiniteReturnWindow",
+				merchantReturnDays: 14,
+				description: ANGRERETT_FORKLARING.angrerett_14_dager,
+			};
+}
+
+/**
+ * WEB-T47-utvidelsene på Offer — enhets-, mengde- og retur-semantikk,
+ * ferdigberegnet av serveren (spec/06 §M2): UN/CEFACT-kode for salgsenheten,
+ * normalisert jamførpris som UnitPriceSpecification med referenceQuantity
+ * (= 1 kg/L/stk), kjøpbar mengde som eligibleQuantity.maxValue (mengdetak)
+ * og availableQuantity/inventoryLevel, retur-policy per T35. Tallene kommer
+ * fra samme core-avledninger som HTML (prisInklMva, kjopbarMengde,
+ * enhetsprisNormalisert) — aldri egne estimater.
+ */
+function offerUtvidelser(b: BeriketParti): Json {
+	const salgsenhetKode = UNITCODE_FOR_ENHET[b.produkt.enhet];
+	const ledig = kjopbarMengde(b.parti);
+	const enhPris = enhetsprisNormalisert(
+		prisInklMva(b.parti.pris_grunnlag),
+		b.produkt.enhet,
+	);
+	const tilgjengelig = {
+		"@type": "QuantitativeValue",
+		value: ledig,
+		unitCode: salgsenhetKode,
+	};
+	return {
+		priceSpecification: {
+			"@type": "UnitPriceSpecification",
+			price: enhPris.verdi,
+			priceCurrency: "NOK",
+			valueAddedTaxIncluded: true,
+			unitCode: enhPris.unit_code,
+			referenceQuantity: {
+				"@type": "QuantitativeValue",
+				value: 1,
+				unitCode: enhPris.unit_code,
+			},
+		},
+		// Mengdetak per ordre: mer enn kjøpbar mengde kan aldri bestilles —
+		// en 50-kg-bestilling utenfor taket er maskinlesbart unormal (§M5).
+		eligibleQuantity: {
+			"@type": "QuantitativeValue",
+			maxValue: ledig,
+			unitCode: salgsenhetKode,
+		},
+		// `inventoryLevel` er schema.org-termen; `availableQuantity` speiler
+		// samme verdi under ordre-kontraktens feltnavn (WEB-T47 OUTPUT a).
+		inventoryLevel: tilgjengelig,
+		availableQuantity: tilgjengelig,
+		hasMerchantReturnPolicy: merchantReturnPolicy(b),
+	};
 }
 
 export function organizationJsonLd(): Json {
@@ -153,6 +240,7 @@ export function productJsonLd(
 			url: `${SITE}/vare/${b.parti.id}`,
 			sku: b.parti.sporings_id,
 			areaServed: { "@type": "AdministrativeArea", name: b.produsent.region },
+			...offerUtvidelser(b),
 		}),
 	});
 }

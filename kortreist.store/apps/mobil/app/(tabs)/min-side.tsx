@@ -1,7 +1,17 @@
 // app/(tabs)/min-side.tsx — M3-T06: Min side med Amex-stil medlemskort.
 // Henter bruker + produsent + medlem_siden direkte fra Supabase for å vise
 // medlemskap-året på kortet. Lenker til Mine ordrer, Onboarding, Bli bonde, Logg ut.
+// MOB-T04: krok for menneske-autorisert agent-tilgang (N1/N2/N3) — KUN
+// plassering/inngang + nivåer og vilkår §6.x fra core; ekte nøkkelutstedelse/
+// tilbakekall eies av WEB-T49 og er IKKE bygget her (spec/07 §P7/§P10.2).
 
+import {
+	AGENT_NIVAER,
+	AGENT_VILKAR_PUNKTER,
+	AGENT_VILKAR_STATUS,
+	AGENT_VILKAR_TITTEL,
+} from "@kortreist/core/agent";
+import type { Tables } from "@kortreist/core/domene";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -18,24 +28,20 @@ import {
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
 
-type BrukerUtvidet = {
-	id: string;
-	auth_user_id: string;
-	rolle: string[];
-	medlem_siden: string | null;
-};
+// Rad-typer avledet av genererte typer (db.types via core, §18.4-G4).
+type BrukerUtvidet = Pick<
+	Tables<"bruker">,
+	"id" | "auth_user_id" | "rolle" | "medlem_siden"
+>;
 
-type ProdusentInfo = {
-	id: string;
-	navn: string;
-	medlem_siden: string | null;
-};
+type ProdusentInfo = Pick<Tables<"produsent">, "id" | "navn" | "medlem_siden">;
 
 export default function MinSide() {
 	const [epost, setEpost] = useState<string | null>(null);
 	const [bruker, setBruker] = useState<BrukerUtvidet | null>(null);
 	const [produsent, setProdusent] = useState<ProdusentInfo | null>(null);
 	const [klar, setKlar] = useState(false);
+	const [visAgentTilgang, setVisAgentTilgang] = useState(false);
 
 	async function last() {
 		const sesjon = await hentSesjon();
@@ -150,8 +156,13 @@ export default function MinSide() {
 			<Kort style={styles.lenkeKort}>
 				<ListRad
 					tittel="Mine ordrer"
-					undertittel="Vis tidligere kjøp"
-					onPress={() => router.push("/ordre")}
+					undertittel="Tidligere kjøp — legg de samme varene i kurven igjen"
+					onPress={() => router.push("/min-side/ordrer")}
+				/>
+				<ListRad
+					tittel="Favoritter"
+					undertittel="Handlelisten din — følger kontoen i alle kanaler"
+					onPress={() => router.push("/min-side/favoritter")}
 				/>
 				{erProdusent ? (
 					<>
@@ -178,6 +189,56 @@ export default function MinSide() {
 						onPress={bliBonde}
 					/>
 				)}
+			</Kort>
+
+			{/* ---------- Agent-tilgang (MOB-T04-krok) ----------
+			    Autorisasjonspunktet der bruker senere utsteder/tilbakekaller
+			    en scoped agent-nøkkel (N1/N2/N3). Nivåer + vilkår leses fra
+			    core (agent.ts); ekte utstedelse/tilbakekall er WEB-T49. */}
+			<Text style={styles.seksjonTittel}>Agent-tilgang</Text>
+			<Kort style={styles.lenkeKort}>
+				<ListRad
+					tittel="Handleagenter"
+					undertittel="Gi eller tilbakekall tilgang for en KI-handleagent"
+					onPress={() => setVisAgentTilgang((v) => !v)}
+				/>
+				{visAgentTilgang ? (
+					<View style={styles.agentInnhold}>
+						<Text style={styles.agentStatus}>
+							Ingen agenter er autorisert på kontoen din.
+						</Text>
+						<Text style={styles.agentForklaring}>
+							En agent får aldri tilgang uten at du gir den her, på ett av tre
+							nivåer. Tilgangen er tidsbegrenset og kan når som helst
+							tilbakekalles.
+						</Text>
+						{AGENT_NIVAER.map((nivaa) => (
+							<View key={nivaa.id} style={styles.agentNivaaRad}>
+								<Text style={styles.agentNivaaNavn}>
+									{`${nivaa.id} — ${nivaa.navn}`}
+								</Text>
+								<Text style={styles.agentNivaaBeskrivelse}>
+									{nivaa.beskrivelse}
+								</Text>
+							</View>
+						))}
+						<Text style={styles.agentIkkeAktiv}>
+							Utstedelse og tilbakekall av agent-nøkler er ikke aktivert ennå.
+						</Text>
+
+						{/* Vilkår §6.x vises ved autorisasjonspunktet (spec/07 §P12). */}
+						<Text style={styles.agentVilkarStatus}>{AGENT_VILKAR_STATUS}</Text>
+						<Text style={styles.agentVilkarTittel}>{AGENT_VILKAR_TITTEL}</Text>
+						{AGENT_VILKAR_PUNKTER.map((punkt) => (
+							<Text key={punkt.nr} style={styles.agentVilkarPunkt}>
+								<Text style={styles.agentVilkarOverskrift}>
+									{`${punkt.nr}. ${punkt.overskrift} `}
+								</Text>
+								{punkt.tekst}
+							</Text>
+						))}
+					</View>
+				) : null}
 			</Kort>
 
 			<View style={styles.knapprad}>
@@ -299,6 +360,72 @@ const styles = StyleSheet.create({
 	lenkeKort: {
 		padding: 0,
 		marginBottom: 16,
+	},
+	agentInnhold: {
+		paddingHorizontal: 16,
+		paddingTop: 12,
+		paddingBottom: 16,
+	},
+	agentStatus: {
+		fontFamily: theme.font.sans,
+		fontSize: theme.font.size.body,
+		fontWeight: theme.font.weight.medium,
+		color: theme.color.textPrimary,
+		marginBottom: 8,
+	},
+	agentForklaring: {
+		fontFamily: theme.font.sans,
+		fontSize: theme.font.size.small,
+		color: theme.color.textSecondary,
+		marginBottom: 12,
+	},
+	agentNivaaRad: {
+		marginBottom: 8,
+	},
+	agentNivaaNavn: {
+		fontFamily: theme.font.sans,
+		fontSize: theme.font.size.small,
+		fontWeight: theme.font.weight.semibold,
+		color: theme.color.textPrimary,
+	},
+	agentNivaaBeskrivelse: {
+		fontFamily: theme.font.sans,
+		fontSize: theme.font.size.small,
+		color: theme.color.textSecondary,
+	},
+	agentIkkeAktiv: {
+		fontFamily: theme.font.sans,
+		fontSize: theme.font.size.small,
+		fontWeight: theme.font.weight.medium,
+		color: theme.color.warning,
+		marginTop: 4,
+		marginBottom: 16,
+	},
+	agentVilkarStatus: {
+		fontFamily: theme.font.sans,
+		fontSize: theme.font.size.micro,
+		fontWeight: theme.font.weight.semibold,
+		color: theme.color.textTertiary,
+		textTransform: "uppercase",
+		letterSpacing: 0.5,
+		marginBottom: 4,
+	},
+	agentVilkarTittel: {
+		fontFamily: theme.font.serif,
+		fontSize: theme.font.size.h3,
+		fontWeight: theme.font.weight.semibold,
+		color: theme.color.textPrimary,
+		marginBottom: 8,
+	},
+	agentVilkarPunkt: {
+		fontFamily: theme.font.sans,
+		fontSize: theme.font.size.small,
+		color: theme.color.textSecondary,
+		marginBottom: 8,
+	},
+	agentVilkarOverskrift: {
+		fontWeight: theme.font.weight.semibold,
+		color: theme.color.textPrimary,
 	},
 	knapprad: {
 		marginTop: 8,

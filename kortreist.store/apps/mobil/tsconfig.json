@@ -1,23 +1,25 @@
 {
-  "compilerOptions": {
-    "strict": true,
-    "allowJs": true,
-    "esModuleInterop": true,
-    "jsx": "react-jsx",
-    "lib": [
-      "DOM",
-      "ESNext"
-    ],
-    "module": "esnext",
-    "moduleResolution": "bundler",
-    "noEmit": true,
-    "resolveJsonModule": true,
-    "skipLibCheck": true,
-    "target": "ESNext"
-  },
-  "include": [
-    "**/*.ts",
-    "**/*.tsx"
-  ],
-  "extends": "expo/tsconfig.base"
+	"compilerOptions": {
+		"strict": true,
+		"allowJs": true,
+		"esModuleInterop": true,
+		"jsx": "react-jsx",
+		"lib": ["DOM", "ESNext"],
+		"module": "esnext",
+		"moduleResolution": "bundler",
+		"noEmit": true,
+		"baseUrl": ".",
+		// React-typer MÅ løses til appens egen @types/react@18: nodeLinker:
+		// hoisted gir root @types/react@19 (apps/web/Next 16), og to React-
+		// type-identiteter gir TS2786 i expo-router/safe-area-context-JSX.
+		"paths": {
+			"react": ["./node_modules/@types/react"],
+			"react/jsx-runtime": ["./node_modules/@types/react/jsx-runtime"]
+		},
+		"resolveJsonModule": true,
+		"skipLibCheck": true,
+		"target": "ESNext"
+	},
+	"include": ["**/*.ts", "**/*.tsx"],
+	"extends": "expo/tsconfig.base"
 }

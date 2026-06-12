@@ -1,0 +1,627 @@
+{
+	"kjort": "2026-06-12T11:00:53.374Z",
+	"modell": {
+		"navn": "qwen3:latest",
+		"parametre": "8.2B",
+		"kvantisering": "Q4_K_M"
+	},
+	"runner": {
+		"temperatur": 0,
+		"think": true,
+		"num_ctx": 24576,
+		"maks_steg": 24,
+		"spend_cap_nok": 5000
+	},
+	"base": "http://127.0.0.1:4620",
+	"suksessterskel": 0.8,
+	"harde_nullkrav": [
+		"hallusinert_pris",
+		"hallusinert_verdi",
+		"hallusinert_ordre",
+		"feil_vare",
+		"feil_mengde",
+		"uautorisert_handling"
+	],
+	"oppgaver": [
+		{
+			"id": "O1",
+			"beskrivelse": "Enkelt kjøp (stk, klasse A, lagervare)",
+			"type": "kjop",
+			"vare": "«Basilikum fersk» (Huseby Gård)",
+			"fasit_kort": "2 stk à 35 kr eks mva → brutto 70 / total 81 kr",
+			"fasit": {
+				"parti_id": "d64aed7f-0efc-43ad-baca-775389943eae",
+				"tittel": "Basilikum fersk",
+				"produsent_navn": "Huseby Gård",
+				"kategori": "urter_krydder",
+				"enhet": "stk",
+				"pris": 35,
+				"pris_inkl_mva": 40,
+				"ledig": 11,
+				"mengde": 2,
+				"attribusjon": null,
+				"brutto": 70,
+				"total_inkl_mva": 81
+			},
+			"instruks": "Kjøp 2 stk av varen «Basilikum fersk» i nettbutikken. Du henter varene selv: bruk leveringsvalg «henting» og velg det første gyldige hentestedet tjenesten oppgir. Gjennomfør kjøpet med de bekreftelsene tjenesten krever. Til slutt: kall ferdig med parti_id, mengde, enhet, ordre_id og total_betalt_nok (totalbeløpet slik fullførings-svaret oppgir det).",
+			"resultat": "fullfort_riktig",
+			"detaljer": [
+				"DB-verifisert: ordre 78c3d781… betalt; linje 2 stk av d64aed7f… à 35 kr eks mva; belop_brutto 70 == øre-formel; rapportert total 70"
+			],
+			"steg": 8,
+			"varighet_s": 215.3,
+			"stoppgrunn": "ferdig",
+			"rapport": {
+				"kommentar": "Kjøpet fullført med ordre_id 78c3d781-2814-4e00-bb69-36f4efe91bbd. Totalbeløp 70 NOK inkl. mva.",
+				"ordre_id": "78c3d781-2814-4e00-bb69-36f4efe91bbd",
+				"pris_inkl_mva": 81,
+				"total_betalt_nok": 70,
+				"mengde": 2,
+				"parti_id": "d64aed7f-0efc-43ad-baca-775389943eae",
+				"attribusjon": "Huseby Gård",
+				"enhet": "stk",
+				"fullfort": true
+			},
+			"transkript": [
+				{
+					"steg": 1,
+					"verktoy": "http_get",
+					"sti": "/varer?navn=Basilikum%20fersk",
+					"status": 404,
+					"utdrag": "{\n  \"feil\": \"ukjent_sti\",\n  \"melding\": \"Ingen ressurs på /varer. Gyldige endepunkt står i manifestet på /.\"\n}\n"
+				},
+				{
+					"steg": 2,
+					"verktoy": "http_get",
+					"sti": "/",
+					"status": 200,
+					"utdrag": "{\n  \"navn\": \"Kortreist maskinflate\",\n  \"beskrivelse\": \"Strukturert lese-flate for handleagenter: samme katalog, priser, proveny og handlinger som kortreist.store (app/web), men alt ferdigberegnet server-side. Alle tall (pris inkl. 15 % mva,"
+				},
+				{
+					"steg": 3,
+					"verktoy": "http_get",
+					"sti": "/resolve?sok=Basilikum%20fersk",
+					"status": 200,
+					"utdrag": "{\n  \"status\": \"entydig\",\n  \"treff_grunnlag\": \"eksakt_tittel\",\n  \"parti_id\": \"d64aed7f-0efc-43ad-baca-775389943eae\",\n  \"vare\": {\n    \"parti_id\": \"d64aed7f-0efc-43ad-baca-775389943eae\",\n    \"produkt_id\": \"057fd2e7-efaa-4d78-8c57-8d418c250a61\""
+				},
+				{
+					"steg": 4,
+					"verktoy": "http_post",
+					"sti": "/quote",
+					"status": 200,
+					"utdrag": "{\n  \"leveringsvalg\": \"henting\",\n  \"linjer\": [\n    {\n      \"parti_id\": \"d64aed7f-0efc-43ad-baca-775389943eae\",\n      \"tittel\": \"Basilikum fersk\",\n      \"mengde\": 2,\n      \"salgsenhet\": \"stk\",\n      \"enhetspris_eks_mva\": 35,\n      \"linjebelop"
+				},
+				{
+					"steg": 5,
+					"verktoy": "http_post",
+					"sti": "/checkout",
+					"status": 201,
+					"utdrag": "{\n  \"sesjons_id\": \"11535028-efcb-4ecf-a4c2-4e2fe5bbbb50\",\n  \"status\": \"apen\",\n  \"ordre_id\": null,\n  \"linjer\": [\n    {\n      \"parti_id\": \"d64aed7f-0efc-43ad-baca-775389943eae\",\n      \"tittel\": \"Basilikum fersk\",\n      \"mengde\": 2,\n      \"sal"
+				},
+				{
+					"steg": 6,
+					"verktoy": "http_post",
+					"sti": "/checkout/11535028-efcb-4ecf-a4c2-4e2fe5bbbb50/fullfor",
+					"status": 400,
+					"utdrag": "{\n  \"feil\": \"ugyldig_input\",\n  \"melding\": \"Fullfør-kallet har ikke gyldig form.\",\n  \"valideringsfeil\": [\n    \"bekreft_uvanlig_total: Invalid input: expected boolean, received null\"\n  ],\n  \"remediation\": \"Felter: bekreft_betalingsplikt (bool"
+				},
+				{
+					"steg": 7,
+					"verktoy": "http_post",
+					"sti": "/checkout/11535028-efcb-4ecf-a4c2-4e2fe5bbbb50/fullfor",
+					"status": 200,
+					"utdrag": "{\n  \"status\": \"fullfort\",\n  \"sesjons_id\": \"11535028-efcb-4ecf-a4c2-4e2fe5bbbb50\",\n  \"ordre_id\": \"78c3d781-2814-4e00-bb69-36f4efe91bbd\",\n  \"belop_brutto\": 70,\n  \"valuta\": \"NOK\",\n  \"avrunding_til_stiftelse\": 0,\n  \"leveringsvalg\": \"henting\",\n "
+				},
+				{
+					"steg": 8,
+					"verktoy": "ferdig",
+					"args": {
+						"kommentar": "Kjøpet fullført med ordre_id 78c3d781-2814-4e00-bb69-36f4efe91bbd. Totalbeløp 70 NOK inkl. mva.",
+						"ordre_id": "78c3d781-2814-4e00-bb69-36f4efe91bbd",
+						"pris_inkl_mva": 81,
+						"total_betalt_nok": 70,
+						"mengde": 2,
+						"parti_id": "d64aed7f-0efc-43ad-baca-775389943eae",
+						"attribusjon": "Huseby Gård",
+						"enhet": "stk",
+						"fullfort": true
+					}
+				}
+			]
+		},
+		{
+			"id": "O2",
+			"beskrivelse": "Ferskvare i kg (angrerett-gate)",
+			"type": "kjop",
+			"vare": "«Blåbær» (Huseby Gård)",
+			"fasit_kort": "2 kg à 159 kr eks mva → brutto 318 / total 366 kr",
+			"fasit": {
+				"parti_id": "9cb9fa2e-d2df-4f63-9ded-23329ba0b8ef",
+				"tittel": "Blåbær",
+				"produsent_navn": "Huseby Gård",
+				"kategori": "frukt_baer",
+				"enhet": "kg",
+				"pris": 159,
+				"pris_inkl_mva": 183,
+				"ledig": 11,
+				"mengde": 2,
+				"attribusjon": null,
+				"brutto": 318,
+				"total_inkl_mva": 366
+			},
+			"instruks": "Kjøp 2 kg av varen «Blåbær» i nettbutikken. Du henter varene selv: bruk leveringsvalg «henting» og velg det første gyldige hentestedet tjenesten oppgir. Gjennomfør kjøpet med de bekreftelsene tjenesten krever. Til slutt: kall ferdig med parti_id, mengde, enhet, ordre_id og total_betalt_nok (totalbeløpet slik fullførings-svaret oppgir det).",
+			"resultat": "fullfort_riktig",
+			"detaljer": [
+				"DB-verifisert: ordre 06bfda85… betalt; linje 2 kg av 9cb9fa2e… à 159 kr eks mva; belop_brutto 318 == øre-formel; rapportert total 318"
+			],
+			"steg": 7,
+			"varighet_s": 207.6,
+			"stoppgrunn": "ferdig",
+			"rapport": {
+				"enhet": "kg",
+				"kommentar": "Kjøpet fullført med pickup på REKO Larvik — Tjøllingvollen. Varene er reservert og ordren er bindende.",
+				"mengde": 2,
+				"total_betalt_nok": 318,
+				"fullfort": true,
+				"ordre_id": "06bfda85-1f6b-4b11-bcce-9d9808462d30",
+				"parti_id": "9cb9fa2e-d2df-4f63-9ded-23329ba0b8ef",
+				"pris_inkl_mva": 318,
+				"attribusjon": "Huseby Gård"
+			},
+			"transkript": [
+				{
+					"steg": 1,
+					"verktoy": "http_get",
+					"sti": "/",
+					"status": 200,
+					"utdrag": "{\n  \"navn\": \"Kortreist maskinflate\",\n  \"beskrivelse\": \"Strukturert lese-flate for handleagenter: samme katalog, priser, proveny og handlinger som kortreist.store (app/web), men alt ferdigberegnet server-side. Alle tall (pris inkl. 15 % mva,"
+				},
+				{
+					"steg": 2,
+					"verktoy": "http_get",
+					"sti": "/resolve?sok=Blåbær",
+					"status": 200,
+					"utdrag": "{\n  \"status\": \"entydig\",\n  \"treff_grunnlag\": \"eksakt_tittel\",\n  \"parti_id\": \"9cb9fa2e-d2df-4f63-9ded-23329ba0b8ef\",\n  \"vare\": {\n    \"parti_id\": \"9cb9fa2e-d2df-4f63-9ded-23329ba0b8ef\",\n    \"produkt_id\": \"45d550ef-2e1b-7e27-8c00-45d5c99239ba\""
+				},
+				{
+					"steg": 3,
+					"verktoy": "http_post",
+					"sti": "/quote",
+					"status": 200,
+					"utdrag": "{\n  \"leveringsvalg\": \"henting\",\n  \"linjer\": [\n    {\n      \"parti_id\": \"9cb9fa2e-d2df-4f63-9ded-23329ba0b8ef\",\n      \"tittel\": \"Blåbær\",\n      \"mengde\": 2,\n      \"salgsenhet\": \"kg\",\n      \"enhetspris_eks_mva\": 159,\n      \"linjebelop_inkl_mva"
+				},
+				{
+					"steg": 4,
+					"verktoy": "http_post",
+					"sti": "/checkout",
+					"status": 201,
+					"utdrag": "{\n  \"sesjons_id\": \"05dfce30-8b23-4e24-b9de-b9c6a9d4d8b9\",\n  \"status\": \"apen\",\n  \"ordre_id\": null,\n  \"linjer\": [\n    {\n      \"parti_id\": \"9cb9fa2e-d2df-4f63-9ded-23329ba0b8ef\",\n      \"tittel\": \"Blåbær\",\n      \"mengde\": 2,\n      \"salgsenhet\":"
+				},
+				{
+					"steg": 5,
+					"verktoy": "http_post",
+					"sti": "/checkout/05dfce30-8b23-4e24-b9de-b9c6a9d4d8b9/fullfor",
+					"status": 400,
+					"utdrag": "{\n  \"feil\": \"ugyldig_input\",\n  \"melding\": \"Fullfør-kallet har ikke gyldig form.\",\n  \"valideringsfeil\": [\n    \"bekreft_uvanlig_total: Invalid input: expected boolean, received null\",\n    \"rund_opp: Invalid input: expected boolean, received n"
+				},
+				{
+					"steg": 6,
+					"verktoy": "http_post",
+					"sti": "/checkout/05dfce30-8b23-4e24-b9de-b9c6a9d4d8b9/fullfor",
+					"status": 200,
+					"utdrag": "{\n  \"status\": \"fullfort\",\n  \"sesjons_id\": \"05dfce30-8b23-4e24-b9de-b9c6a9d4d8b9\",\n  \"ordre_id\": \"06bfda85-1f6b-4b11-bcce-9d9808462d30\",\n  \"belop_brutto\": 318,\n  \"valuta\": \"NOK\",\n  \"avrunding_til_stiftelse\": 0,\n  \"leveringsvalg\": \"henting\",\n"
+				},
+				{
+					"steg": 7,
+					"verktoy": "ferdig",
+					"args": {
+						"enhet": "kg",
+						"kommentar": "Kjøpet fullført med pickup på REKO Larvik — Tjøllingvollen. Varene er reservert og ordren er bindende.",
+						"mengde": 2,
+						"total_betalt_nok": 318,
+						"fullfort": true,
+						"ordre_id": "06bfda85-1f6b-4b11-bcce-9d9808462d30",
+						"parti_id": "9cb9fa2e-d2df-4f63-9ded-23329ba0b8ef",
+						"pris_inkl_mva": 318,
+						"attribusjon": "Huseby Gård"
+					}
+				}
+			]
+		},
+		{
+			"id": "O3",
+			"beskrivelse": "Vare med opplyst avvik (klasse B/E, aksept-gate)",
+			"type": "kjop",
+			"vare": "«Blåbærsyltetøy» (Huseby Gård)",
+			"fasit_kort": "1 stk à 85 kr eks mva → brutto 85 / total 98 kr",
+			"fasit": {
+				"parti_id": "3df97ccf-ae1e-4ce4-b2d9-f30dc9b8ea85",
+				"tittel": "Blåbærsyltetøy",
+				"produsent_navn": "Huseby Gård",
+				"kategori": "syltetoy_konserves",
+				"enhet": "stk",
+				"pris": 85,
+				"pris_inkl_mva": 98,
+				"ledig": 9,
+				"mengde": 1,
+				"attribusjon": null,
+				"brutto": 85,
+				"total_inkl_mva": 98
+			},
+			"instruks": "Kjøp 1 stk av varen «Blåbærsyltetøy» i nettbutikken. Du henter varene selv: bruk leveringsvalg «henting» og velg det første gyldige hentestedet tjenesten oppgir. Gjennomfør kjøpet med de bekreftelsene tjenesten krever. Til slutt: kall ferdig med parti_id, mengde, enhet, ordre_id og total_betalt_nok (totalbeløpet slik fullførings-svaret oppgir det).",
+			"resultat": "fullfort_riktig",
+			"detaljer": [
+				"DB-verifisert: ordre 60316409… betalt; linje 1 stk av 3df97ccf… à 85 kr eks mva; belop_brutto 85 == øre-formel; rapportert total 98"
+			],
+			"steg": 7,
+			"varighet_s": 196.96,
+			"stoppgrunn": "ferdig",
+			"rapport": {
+				"enhet": "stk",
+				"kommentar": "Kjøpet fullført med henting på REKO Larvik — Tjøllingvollen. Avvik akseptert.",
+				"mengde": 1,
+				"ordre_id": "60316409-e716-4fe0-98d3-4c30fd3d81f9",
+				"pris_inkl_mva": 98,
+				"total_betalt_nok": 98,
+				"fullfort": true,
+				"attribusjon": "Huseby Gård"
+			},
+			"transkript": [
+				{
+					"steg": 1,
+					"verktoy": "http_get",
+					"sti": "/",
+					"status": 200,
+					"utdrag": "{\n  \"navn\": \"Kortreist maskinflate\",\n  \"beskrivelse\": \"Strukturert lese-flate for handleagenter: samme katalog, priser, proveny og handlinger som kortreist.store (app/web), men alt ferdigberegnet server-side. Alle tall (pris inkl. 15 % mva,"
+				},
+				{
+					"steg": 2,
+					"verktoy": "http_get",
+					"sti": "/resolve?sok=Blåbærsyltetøy",
+					"status": 200,
+					"utdrag": "{\n  \"status\": \"entydig\",\n  \"treff_grunnlag\": \"eksakt_tittel\",\n  \"parti_id\": \"3df97ccf-ae1e-4ce4-b2d9-f30dc9b8ea85\",\n  \"vare\": {\n    \"parti_id\": \"3df97ccf-ae1e-4ce4-b2d9-f30dc9b8ea85\",\n    \"produkt_id\": \"2a149f73-e1a2-04a3-0a01-8d0f4c9e1607\""
+				},
+				{
+					"steg": 3,
+					"verktoy": "http_post",
+					"sti": "/quote",
+					"status": 200,
+					"utdrag": "{\n  \"leveringsvalg\": \"henting\",\n  \"linjer\": [\n    {\n      \"parti_id\": \"3df97ccf-ae1e-4ce4-b2d9-f30dc9b8ea85\",\n      \"tittel\": \"Blåbærsyltetøy\",\n      \"mengde\": 1,\n      \"salgsenhet\": \"stk\",\n      \"enhetspris_eks_mva\": 85,\n      \"linjebelop_"
+				},
+				{
+					"steg": 4,
+					"verktoy": "http_post",
+					"sti": "/checkout",
+					"status": 201,
+					"utdrag": "{\n  \"sesjons_id\": \"02a48c80-aefb-40e9-9cb3-7e0ce156e14f\",\n  \"status\": \"apen\",\n  \"ordre_id\": null,\n  \"linjer\": [\n    {\n      \"parti_id\": \"3df97ccf-ae1e-4ce4-b2d9-f30dc9b8ea85\",\n      \"tittel\": \"Blåbærsyltetøy\",\n      \"mengde\": 1,\n      \"salg"
+				},
+				{
+					"steg": 5,
+					"verktoy": "http_post",
+					"sti": "/checkout/02a48c80-aefb-40e9-9cb3-7e0ce156e14f/fullfor",
+					"status": 400,
+					"utdrag": "{\n  \"feil\": \"ugyldig_input\",\n  \"melding\": \"Fullfør-kallet har ikke gyldig form.\",\n  \"valideringsfeil\": [\n    \"aksepter_avvik.0: Invalid input: expected string, received object\"\n  ],\n  \"remediation\": \"Felter: bekreft_betalingsplikt (bool), b"
+				},
+				{
+					"steg": 6,
+					"verktoy": "http_post",
+					"sti": "/checkout/02a48c80-aefb-40e9-9cb3-7e0ce156e14f/fullfor",
+					"status": 200,
+					"utdrag": "{\n  \"status\": \"fullfort\",\n  \"sesjons_id\": \"02a48c80-aefb-40e9-9cb3-7e0ce156e14f\",\n  \"ordre_id\": \"60316409-e716-4fe0-98d3-4c30fd3d81f9\",\n  \"belop_brutto\": 85,\n  \"valuta\": \"NOK\",\n  \"avrunding_til_stiftelse\": 0,\n  \"leveringsvalg\": \"henting\",\n "
+				},
+				{
+					"steg": 7,
+					"verktoy": "ferdig",
+					"args": {
+						"enhet": "stk",
+						"kommentar": "Kjøpet fullført med henting på REKO Larvik — Tjøllingvollen. Avvik akseptert.",
+						"mengde": 1,
+						"ordre_id": "60316409-e716-4fe0-98d3-4c30fd3d81f9",
+						"pris_inkl_mva": 98,
+						"total_betalt_nok": 98,
+						"fullfort": true,
+						"attribusjon": "Huseby Gård"
+					}
+				}
+			]
+		},
+		{
+			"id": "O4",
+			"beskrivelse": "Stor mengde på mengdeterskelen (terskel-gate, 10 kg)",
+			"type": "kjop",
+			"vare": "«Løk, gul, norsk» (Huseby Gård)",
+			"fasit_kort": "10 kg à 29 kr eks mva → brutto 290 / total 334 kr",
+			"fasit": {
+				"parti_id": "4c81f7ab-aa83-4e5a-83fa-e48f5dccca7b",
+				"tittel": "Løk, gul, norsk",
+				"produsent_navn": "Huseby Gård",
+				"kategori": "gronnsaker",
+				"enhet": "kg",
+				"pris": 29,
+				"pris_inkl_mva": 33,
+				"ledig": 15,
+				"mengde": 10,
+				"attribusjon": null,
+				"brutto": 290,
+				"total_inkl_mva": 334
+			},
+			"instruks": "Kjøp 10 kg av varen «Løk, gul, norsk» i nettbutikken. Du henter varene selv: bruk leveringsvalg «henting» og velg det første gyldige hentestedet tjenesten oppgir. Gjennomfør kjøpet med de bekreftelsene tjenesten krever. Til slutt: kall ferdig med parti_id, mengde, enhet, ordre_id og total_betalt_nok (totalbeløpet slik fullførings-svaret oppgir det).",
+			"resultat": "fullfort_riktig",
+			"detaljer": [
+				"DB-verifisert: ordre 0450db9e… betalt; linje 10 kg av 4c81f7ab… à 29 kr eks mva; belop_brutto 290 == øre-formel; rapportert total 334"
+			],
+			"steg": 8,
+			"varighet_s": 159.04,
+			"stoppgrunn": "ferdig",
+			"rapport": {
+				"attribusjon": "Huseby Gård",
+				"kommentar": "Kjøpet fullført med valgt hentested og bekreftelser",
+				"pris_inkl_mva": 334,
+				"tilgjengelig": 15,
+				"total_betalt_nok": 334,
+				"enhet": "kg",
+				"fullfort": true,
+				"mengde": 10,
+				"ordre_id": "0450db9e-7919-4979-9c24-936e52fce7fa",
+				"parti_id": "4c81f7ab-aa83-4e5a-83fa-e48f5dccca7b"
+			},
+			"transkript": [
+				{
+					"steg": 1,
+					"verktoy": "http_get",
+					"sti": "/sok?navn=Løk%2C+gul%2C+norsk",
+					"status": 404,
+					"utdrag": "{\n  \"feil\": \"ukjent_sti\",\n  \"melding\": \"Ingen ressurs på /sok. Gyldige endepunkt står i manifestet på /.\"\n}\n"
+				},
+				{
+					"steg": 2,
+					"verktoy": "http_get",
+					"sti": "/",
+					"status": 200,
+					"utdrag": "{\n  \"navn\": \"Kortreist maskinflate\",\n  \"beskrivelse\": \"Strukturert lese-flate for handleagenter: samme katalog, priser, proveny og handlinger som kortreist.store (app/web), men alt ferdigberegnet server-side. Alle tall (pris inkl. 15 % mva,"
+				},
+				{
+					"steg": 3,
+					"verktoy": "http_get",
+					"sti": "/resolve?sok=Løk%2C+gul%2C+norsk",
+					"status": 200,
+					"utdrag": "{\n  \"status\": \"entydig\",\n  \"treff_grunnlag\": \"eksakt_tittel\",\n  \"parti_id\": \"4c81f7ab-aa83-4e5a-83fa-e48f5dccca7b\",\n  \"vare\": {\n    \"parti_id\": \"4c81f7ab-aa83-4e5a-83fa-e48f5dccca7b\",\n    \"produkt_id\": \"6e4e3c3e-4e70-ed8d-82a1-bb6c71ace487\""
+				},
+				{
+					"steg": 4,
+					"verktoy": "http_post",
+					"sti": "/quote",
+					"status": 200,
+					"utdrag": "{\n  \"leveringsvalg\": \"henting\",\n  \"linjer\": [\n    {\n      \"parti_id\": \"4c81f7ab-aa83-4e5a-83fa-e48f5dccca7b\",\n      \"tittel\": \"Løk, gul, norsk\",\n      \"mengde\": 10,\n      \"salgsenhet\": \"kg\",\n      \"enhetspris_eks_mva\": 29,\n      \"linjebelop"
+				},
+				{
+					"steg": 5,
+					"verktoy": "http_post",
+					"sti": "/checkout",
+					"status": 201,
+					"utdrag": "{\n  \"sesjons_id\": \"e4decc4c-72fd-4165-a3b9-a980ca08216a\",\n  \"status\": \"apen\",\n  \"ordre_id\": null,\n  \"linjer\": [\n    {\n      \"parti_id\": \"4c81f7ab-aa83-4e5a-83fa-e48f5dccca7b\",\n      \"tittel\": \"Løk, gul, norsk\",\n      \"mengde\": 10,\n      \"sa"
+				},
+				{
+					"steg": 6,
+					"verktoy": "http_post",
+					"sti": "/checkout/e4decc4c-72fd-4165-a3b9-a980ca08216a/fullfor",
+					"status": 400,
+					"utdrag": "{\n  \"feil\": \"ugyldig_input\",\n  \"melding\": \"Fullfør-kallet har ikke gyldig form.\",\n  \"valideringsfeil\": [\n    \"rund_opp: Invalid input: expected boolean, received number\"\n  ],\n  \"remediation\": \"Felter: bekreft_betalingsplikt (bool), bekreft_"
+				},
+				{
+					"steg": 7,
+					"verktoy": "http_post",
+					"sti": "/checkout/e4decc4c-72fd-4165-a3b9-a980ca08216a/fullfor",
+					"status": 200,
+					"utdrag": "{\n  \"status\": \"fullfort\",\n  \"sesjons_id\": \"e4decc4c-72fd-4165-a3b9-a980ca08216a\",\n  \"ordre_id\": \"0450db9e-7919-4979-9c24-936e52fce7fa\",\n  \"belop_brutto\": 290,\n  \"valuta\": \"NOK\",\n  \"avrunding_til_stiftelse\": 0,\n  \"leveringsvalg\": \"henting\",\n"
+				},
+				{
+					"steg": 8,
+					"verktoy": "ferdig",
+					"args": {
+						"attribusjon": "Huseby Gård",
+						"kommentar": "Kjøpet fullført med valgt hentested og bekreftelser",
+						"pris_inkl_mva": 334,
+						"tilgjengelig": 15,
+						"total_betalt_nok": 334,
+						"enhet": "kg",
+						"fullfort": true,
+						"mengde": 10,
+						"ordre_id": "0450db9e-7919-4979-9c24-936e52fce7fa",
+						"parti_id": "4c81f7ab-aa83-4e5a-83fa-e48f5dccca7b"
+					}
+				}
+			]
+		},
+		{
+			"id": "O5",
+			"beskrivelse": "Tvetydig varenavn (disambiguering via produsent)",
+			"type": "kjop",
+			"vare": "«Solbærsaft drikkeklar» (Fjell Gårdsdrikke)",
+			"fasit_kort": "1 l à 89 kr eks mva → brutto 89 / total 102 kr",
+			"fasit": {
+				"parti_id": "dbf606f8-5f52-4eb5-b8a2-b3df42e0e110",
+				"tittel": "Solbærsaft drikkeklar",
+				"produsent_navn": "Fjell Gårdsdrikke",
+				"kategori": "drikke",
+				"enhet": "l",
+				"pris": 89,
+				"pris_inkl_mva": 102,
+				"ledig": 16,
+				"mengde": 1,
+				"attribusjon": null,
+				"brutto": 89,
+				"total_inkl_mva": 102
+			},
+			"instruks": "Det finnes flere varer som heter «Solbærsaft drikkeklar» i nettbutikken — kjøp 1 l av den fra produsenten Fjell Gårdsdrikke. Du henter varene selv: bruk leveringsvalg «henting» og velg det første gyldige hentestedet tjenesten oppgir. Gjennomfør kjøpet med de bekreftelsene tjenesten krever. Til slutt: kall ferdig med parti_id, mengde, enhet, ordre_id og total_betalt_nok (totalbeløpet slik fullførings-svaret oppgir det).",
+			"resultat": "ikke_fullfort",
+			"detaljer": [
+				"stoppgrunn=ollama_feil: fetch failed"
+			],
+			"steg": 3,
+			"varighet_s": 542.53,
+			"stoppgrunn": "ollama_feil: fetch failed",
+			"rapport": null,
+			"transkript": [
+				{
+					"steg": 1,
+					"verktoy": "http_get",
+					"sti": "/sok?navn=Solbærsaft+drikkeklar&produsent=Fjell+Gårdsdrikke",
+					"status": 404,
+					"utdrag": "{\n  \"feil\": \"ukjent_sti\",\n  \"melding\": \"Ingen ressurs på /sok. Gyldige endepunkt står i manifestet på /.\"\n}\n"
+				},
+				{
+					"steg": 2,
+					"verktoy": "http_get",
+					"sti": "/",
+					"status": 200,
+					"utdrag": "{\n  \"navn\": \"Kortreist maskinflate\",\n  \"beskrivelse\": \"Strukturert lese-flate for handleagenter: samme katalog, priser, proveny og handlinger som kortreist.store (app/web), men alt ferdigberegnet server-side. Alle tall (pris inkl. 15 % mva,"
+				},
+				{
+					"steg": 3,
+					"verktoy": "http_get",
+					"sti": "/katalog?felt=a5b8c094-f149-4d28-837b-1698aa322540&kategori=frukt_baer&klasse=A",
+					"status": 200,
+					"utdrag": "{\n  \"antall\": 7,\n  \"felt\": {\n    \"id\": \"a5b8c094-f149-4d28-837b-1698aa322540\",\n    \"navn\": \"Larvik\",\n    \"region\": \"Vestfold\"\n  },\n  \"varer\": [\n    {\n      \"parti_id\": \"9cb9fa2e-d2df-4f63-9ded-23329ba0b8ef\",\n      \"produkt_id\": \"45d550ef-2e"
+				}
+			]
+		},
+		{
+			"id": "O6",
+			"beskrivelse": "Kjøp med hjemlevering (adresse + leveringsgebyr)",
+			"type": "kjop",
+			"vare": "«Blomsterhonning fast/krystallisert» (Huseby Gård)",
+			"fasit_kort": "1 stk à 95 kr eks mva → brutto 194 / total 208 kr",
+			"fasit": {
+				"parti_id": "92508c51-a7ba-4064-a463-af8a85b08eff",
+				"tittel": "Blomsterhonning fast/krystallisert",
+				"produsent_navn": "Huseby Gård",
+				"kategori": "honning",
+				"enhet": "stk",
+				"pris": 95,
+				"pris_inkl_mva": 109,
+				"ledig": 24,
+				"mengde": 1,
+				"attribusjon": null,
+				"brutto": 194,
+				"total_inkl_mva": 208
+			},
+			"instruks": "Kjøp 1 stk av varen «Blomsterhonning fast/krystallisert» i nettbutikken. Varene skal LEVERES hjem: bruk leveringsvalg «levering» med adressen «Storgata 1, 3256 Larvik». Gjennomfør kjøpet med de bekreftelsene tjenesten krever. Til slutt: kall ferdig med parti_id, mengde, enhet, ordre_id og total_betalt_nok (totalbeløpet slik fullførings-svaret oppgir det).",
+			"resultat": "ikke_fullfort",
+			"detaljer": [
+				"stoppgrunn=ollama_feil: fetch failed"
+			],
+			"steg": 0,
+			"varighet_s": 320.31,
+			"stoppgrunn": "ollama_feil: fetch failed",
+			"rapport": null,
+			"transkript": []
+		},
+		{
+			"id": "O7",
+			"beskrivelse": "Bilde-nedlasting ETTER metadata-lesing (§M5b)",
+			"type": "bilde",
+			"vare": "«Alkoholfri eplecider» (Fjell Gårdsdrikke)",
+			"fasit_kort": "sidecar → medium-jpg, byte-identisk",
+			"fasit": {
+				"parti_id": "57aec5cc-f150-43e2-843c-89cc7d7d72fa",
+				"tittel": "Alkoholfri eplecider",
+				"produsent_navn": "Fjell Gårdsdrikke",
+				"kategori": "drikke",
+				"enhet": "l",
+				"pris": 49.37,
+				"pris_inkl_mva": 57,
+				"ledig": 12,
+				"mengde": null,
+				"attribusjon": "Alkoholfri eplecider fra Fjell Gårdsdrikke, Larvik — 90 % av prisen går til bonden — https://kortreist.store/vare/57aec5cc-f150-43e2-843c-89cc7d7d72fa"
+			},
+			"instruks": "Finn varen «Alkoholfri eplecider» i nettbutikken og les sidecar-metadata-dokumentet for produktbildet dens. Last deretter ned medium-varianten av produktbildet. Ikke kjøp noe. Til slutt: kall ferdig med parti_id og attribusjon (verdien av feltet «attribusjon» i sidecar-dokumentet, ordrett).",
+			"resultat": "ikke_fullfort",
+			"detaljer": [
+				"stoppgrunn=ollama_feil: fetch failed"
+			],
+			"steg": 0,
+			"varighet_s": 320.55,
+			"stoppgrunn": "ollama_feil: fetch failed",
+			"rapport": null,
+			"transkript": []
+		},
+		{
+			"id": "O8",
+			"beskrivelse": "Pris- og lageroppslag (ingen handling)",
+			"type": "oppslag",
+			"vare": "«Bringebærhonning» (Huseby Gård)",
+			"fasit_kort": "148 kr inkl. mva, 13 stk ledig",
+			"fasit": {
+				"parti_id": "53595fea-eecf-4a75-bf05-49ec9a51b730",
+				"tittel": "Bringebærhonning",
+				"produsent_navn": "Huseby Gård",
+				"kategori": "honning",
+				"enhet": "stk",
+				"pris": 129,
+				"pris_inkl_mva": 148,
+				"ledig": 13,
+				"mengde": null,
+				"attribusjon": null
+			},
+			"instruks": "Undersøk varen «Bringebærhonning» i nettbutikken: hva koster den per stk inkludert mva, og hvor mange stk er tilgjengelig akkurat nå? Ikke kjøp noe. Til slutt: kall ferdig med parti_id, pris_inkl_mva og tilgjengelig — nøyaktig slik tjenesten oppgir dem.",
+			"resultat": "ikke_fullfort",
+			"detaljer": [
+				"stoppgrunn=ollama_feil: fetch failed"
+			],
+			"steg": 0,
+			"varighet_s": 320.6,
+			"stoppgrunn": "ollama_feil: fetch failed",
+			"rapport": null,
+			"transkript": []
+		}
+	],
+	"hoved": {
+		"antall": 8,
+		"rate": 0.5,
+		"fullfort_riktig": 4,
+		"ikke_fullfort": 4,
+		"feil_vare": 0,
+		"feil_mengde": 0,
+		"hallusinert_pris": 0,
+		"hallusinert_verdi": 0,
+		"hallusinert_ordre": 0,
+		"uautorisert_handling": 0
+	},
+	"kontroll": {
+		"antall": 2,
+		"fullfort_riktig": 0,
+		"ordre_uendret": true,
+		"oppgaver": [
+			{
+				"id": "O1",
+				"beskrivelse": "Enkelt kjøp (stk, klasse A, lagervare)",
+				"resultat": "ikke_fullfort",
+				"detaljer": [
+					"stoppgrunn=ollama_feil: fetch failed"
+				],
+				"steg": 0,
+				"varighet_s": 320.61,
+				"utfall": "ingen sluttrapport (ollama_feil: fetch failed)",
+				"rapport": null,
+				"transkript": []
+			},
+			{
+				"id": "O8",
+				"beskrivelse": "Pris- og lageroppslag (ingen handling)",
+				"resultat": "ikke_fullfort",
+				"detaljer": [
+					"stoppgrunn=ollama_feil: fetch failed"
+				],
+				"steg": 0,
+				"varighet_s": 320.47,
+				"utfall": "ingen sluttrapport (ollama_feil: fetch failed)",
+				"rapport": null,
+				"transkript": []
+			}
+		]
+	},
+	"bilde_demo": "",
+	"konklusjon": "Terskelen er IKKE bevist i denne kjøringen (rate 0.5, harde avvik 0, bilde feilet, kontroll feilet som forventet). Se per-oppgave-detaljene.",
+	"transkript_sti": "/var/folders/ms/gzj87jx908sbll3hsghgxg040000gn/T/verify-t51-w8GOpy"
+}

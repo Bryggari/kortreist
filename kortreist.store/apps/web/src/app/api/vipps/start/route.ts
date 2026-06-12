@@ -30,9 +30,9 @@ import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import {
 	hentestederFra,
-	terskelKravFor,
 	tilCheckoutLinjer,
 	utkastFraCheckoutLinjer,
+	validerKjøpsgater,
 } from "@/kurv/kurvBeregning";
 import { berikMinKurv, hentMinKurv } from "@/lib/kurv";
 import { erGyldigHenteSlot, henteSlotEtikett } from "@/lib/ordre";
@@ -140,31 +140,50 @@ export async function POST(request: NextRequest) {
 			);
 		}
 
-		// ---------- WEB-T38: uttrykkelig per-vare-aksept av opplyst avvik ----------
-		// fkjl. § 15 (2): avviksklasse-linjer (B/E — avvik avledet av DB-raden
-		// i core) får IKKE starte betaling uten uttrykkelig aksept per vare.
-		// Aksepten persisteres på kurv-raden (eier-RLS) FØR betalingen, slik at
-		// DB-RPC-en (0031) logger den på ordrelinjen i betalingsøyeblikket —
-		// med server-avledet avvikstekst, aldri klient-påstått tekst.
-		const aksepterte = new Set(parsed.data.aksepterte_avvik ?? []);
-		const avviksLinjer = linjer.filter((l) => typeof l.avvik === "string");
-		const manglerAksept = avviksLinjer.filter(
-			(l) => !aksepterte.has(l.parti_id),
-		);
-		if (manglerAksept.length > 0) {
+		// ---------- kjøpsgatene (WEB-T38 avvik + WEB-T37 terskel) ----------
+		// Håndheves av core-rot validerKjøpsgater — den ENE delte avvisningen
+		// (revisor-funn F1): nøyaktig samme utfall som beginOrder, mobil-
+		// kassen og agent-fullfør, slik at ingen kanal slipper et kjøp gjennom
+		// uten å blokkere. fkjl. § 15 (2): avviksklasse-linjer (B/E) får IKKE
+		// betale uten uttrykkelig per-vare-aksept. ehl. § 11 (1) d / (3) +
+		// vilkår § 6: mengde/varesum over terskel får IKKE betale uten
+		// eksplisitt bekreftelse. Begge persisteres på kurv-raden (eier-RLS)
+		// FØR betalingen — med SERVER-avledet avvikstekst/mengde/varesum +
+		// tidsstempel (aldri klient-påstått) — slik at DB-RPC-ene (0031/0033)
+		// logger dem på ordre/ordrelinje i betalingsøyeblikket. Under terskel
+		// kreves ingenting, og kolonnen nullstilles (ingen gammel bekreftelse
+		// henger igjen når kurven ikke lenger er over terskel).
+		const utkast = utkastFraCheckoutLinjer(linjer, input.leveringsvalg);
+		const dom = validerKjøpsgater(linjer, utkast.sum_varer_inkl_mva, {
+			aksepterteAvvik: input.aksepterte_avvik ?? [],
+			bekreftedeTerskelLinjer: input.terskel_bekreftede_linjer ?? [],
+			terskelTotalBekreftet: input.terskel_total_bekreftet === true,
+		});
+		if (dom.manglerAvvik.length > 0) {
 			return NextResponse.json(
 				{
 					feil: "Bekreft det opplyste avviket for hver merket vare før betaling.",
 					status: "avvik_ikke_akseptert",
-					mangler: manglerAksept.map((l) => ({
-						parti_id: l.parti_id,
-						produkt_navn: l.produkt_navn,
-						avvik: l.avvik,
-					})),
+					mangler: dom.manglerAvvik,
 				},
 				{ status: 409 },
 			);
 		}
+		if (
+			dom.manglerTerskel.linjer.length > 0 ||
+			dom.manglerTerskel.total !== null
+		) {
+			return NextResponse.json(
+				{
+					feil: "Bekreft de uvanlig store mengdene før betaling.",
+					status: "terskel_ikke_bekreftet",
+					mangler: dom.manglerTerskel,
+				},
+				{ status: 409 },
+			);
+		}
+		// Persisteringsobjektene (server-avledet av dommens fulle krav).
+		const avviksLinjer = linjer.filter((l) => typeof l.avvik === "string");
 		const avvikAksept =
 			avviksLinjer.length > 0
 				? Object.fromEntries(
@@ -178,46 +197,12 @@ export async function POST(request: NextRequest) {
 						]),
 					)
 				: null;
-
-		// ---------- WEB-T37: eksplisitt bekreftelse av uvanlige mengder ----------
-		// ehandelsloven § 11 (1) d / (3) + vilkår § 6: mengde over terskel (per
-		// vare og/eller varesum — core-regelen terskelKravFor på DB-kurvens
-		// linjer) får IKKE starte betaling uten eksplisitt bekreftelse.
-		// Bekreftelsen persisteres på kurv-raden (eier-RLS) FØR betalingen,
-		// slik at DB-RPC-en (0033) logger den på ordren og ordrelinjene i
-		// betalingsøyeblikket — med server-avledet mengde/enhet/varesum og
-		// tidsstempel, aldri klient-påståtte tall. Under terskel kreves
-		// ingenting, og kolonnen nullstilles (ingen gammel bekreftelse henger
-		// igjen når kurven ikke lenger er over terskel).
-		const terskelKrav = terskelKravFor(
-			linjer,
-			utkastFraCheckoutLinjer(linjer, input.leveringsvalg).sum_varer_inkl_mva,
-		);
-		const bekreftedeLinjer = new Set(input.terskel_bekreftede_linjer ?? []);
-		const manglerTerskelLinjer = terskelKrav.linjer.filter(
-			(t) => !bekreftedeLinjer.has(t.parti_id),
-		);
-		const manglerTerskelTotal =
-			terskelKrav.total !== null && input.terskel_total_bekreftet !== true;
-		if (manglerTerskelLinjer.length > 0 || manglerTerskelTotal) {
-			return NextResponse.json(
-				{
-					feil: "Bekreft de uvanlig store mengdene før betaling.",
-					status: "terskel_ikke_bekreftet",
-					mangler: {
-						linjer: manglerTerskelLinjer,
-						total: manglerTerskelTotal ? terskelKrav.total : null,
-					},
-				},
-				{ status: 409 },
-			);
-		}
 		const terskelBekreftetTid = new Date().toISOString();
 		const terskelBekreftelse =
-			terskelKrav.linjer.length > 0 || terskelKrav.total !== null
+			dom.terskelKrav.linjer.length > 0 || dom.terskelKrav.total !== null
 				? {
 						linjer: Object.fromEntries(
-							terskelKrav.linjer.map((t) => [
+							dom.terskelKrav.linjer.map((t) => [
 								t.parti_id,
 								{
 									bekreftet_tid: terskelBekreftetTid,
@@ -227,10 +212,10 @@ export async function POST(request: NextRequest) {
 								},
 							]),
 						),
-						total: terskelKrav.total
+						total: dom.terskelKrav.total
 							? {
 									bekreftet_tid: terskelBekreftetTid,
-									varesum_inkl_mva: terskelKrav.total.varesum_inkl_mva,
+									varesum_inkl_mva: dom.terskelKrav.total.varesum_inkl_mva,
 								}
 							: null,
 					}
@@ -282,10 +267,9 @@ export async function POST(request: NextRequest) {
 			sumTusendelsOre += linjeTusendelsOre;
 		}
 		// Leveringsgebyret fra core-kontrakten (én kilde, R-W4) — hele kroner.
+		// Gjenbruker utkastet beregnet over (samme leveringsvalg).
 		const gebyrKroner =
-			input.leveringsvalg === "levering"
-				? utkastFraCheckoutLinjer(linjer, "levering").leveringsgebyr_inkl_mva
-				: 0;
+			input.leveringsvalg === "levering" ? utkast.leveringsgebyr_inkl_mva : 0;
 		sumTusendelsOre += kronerTilOre(gebyrKroner) * 1000;
 
 		let betalbartOre: number;

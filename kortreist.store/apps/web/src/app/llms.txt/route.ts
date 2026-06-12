@@ -7,6 +7,13 @@
 // pensjonert her). force-static → force-dynamic: «Tilgjengelige varer nå»
 // skal speile anon-RLS-katalogen ved lesetidspunktet, ikke byggetidspunktet —
 // og `next build` skal ikke kreve kjørende stack (db.ts-kontrakten).
+//
+// WEB-T47 (rådgivende handelskontrakt for agenter, llmstxt.org-konvensjon):
+// seksjoner for enheter/mva, bindende ordre + ferskvare uten angrerett
+// (T35/T36-semantikk), terskel-bekreftelse for uvanlige mengder (T37/vilkår
+// §6), nedslagsfelt-modellen, juridiske lenker og pekeren til det maskin-
+// først manifestet /.well-known/agent.json. Alt er deklarative fakta fra
+// vilkår/core — enforcement ligger i server-gatene, aldri i denne teksten.
 
 import { hentBerikedePartier } from "@kortreist/core/web/db";
 import { kjopbarMengde, prisInklMva } from "@/lib/domene";
@@ -34,6 +41,7 @@ export async function GET() {
 > følger all strukturert data. Hver offentlig side har schema.org JSON-LD.
 
 ## Slik leser du oss
+- Agent-manifest (maskin-først, les denne først): ${SITE}/.well-known/agent.json
 - Katalog: ${SITE}/butikk (ItemList JSON-LD)
 - Produkt: ${SITE}/vare/{parti_id} (Product + Offer + Certification JSON-LD)
 - Produsent: ${SITE}/produsent/{id} (LocalBusiness JSON-LD)
@@ -45,6 +53,38 @@ export async function GET() {
 - Proveny og kvalitetsklasse oppgis alltid (anti-disintermediering).
 - Verifikasjonsmetadata ({ordning, ekstern_id, verifisert_dato}) lar deg slå opp,
   ikke bare tro. Kilder: Mattilsynet, Brønnøysund, Debio.
+
+## Enheter og pris
+- Salgsenheter: kg, g, l, ml, stk. I JSON-LD bærer Offer UN/CEFACT unitCode
+  (KGM, GRM, LTR, MLT, H87).
+- Alle varepriser er inkl. 15 % mva; leveringstjeneste har 25 % mva.
+- Offer.priceSpecification gir normalisert jamførpris per kg/L/stk
+  (referenceQuantity = 1).
+
+## Handelsregler (sammendrag av vilkårene)
+- En bekreftet bestilling er bindende med betalingsplikt (vilkår §4). Det
+  gjelder også bestillinger lagt inn av programvare/handleassistent på vegne
+  av kontoeier (vilkår §6).
+- Ferskvarer er unntatt angrerett — kjøpet er endelig når bestillingen
+  bekreftes (angrerettloven § 22 b, vilkår §5). Øvrige varer har 14 dagers
+  angrerett. Maskinlesbart per vare: Offer.hasMerchantReturnPolicy.
+- Uvanlig store mengder krever en særskilt bekreftelse før kjøpet
+  gjennomføres, og bekreftelsen lagres som del av avtalen (vilkår §6).
+  Mengdetak per vare står i Offer.eligibleQuantity.maxValue.
+- «Reddet»-varer har et opplyst avvik som aksepteres uttrykkelig per vare i
+  kjøpsflyten (vilkår §7).
+
+## Lokal modell (nedslagsfelt)
+- Oppdagelse er organisert i geografiske nedslagsfelt: kjøper velger sted på
+  ${SITE}/velg-sted, og katalog/avstander beregnes mot feltets senterpunkt.
+- Varer hentes hos produsent eller hentested i feltet; avstand er
+  ferdigberegnet der felt er valgt.
+
+## Juridisk
+- Vilkår: ${SITE}/vilkar
+- Personvern: ${SITE}/personvern
+- Slik rangerer vi: ${SITE}/slik-rangerer-vi
+- Tilgjengelighetserklæring: ${SITE}/tilgjengelighetserklaering
 
 ## Tilgjengelige varer nå
 ${varer}

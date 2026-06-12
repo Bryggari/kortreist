@@ -1,5 +1,6 @@
 // /tilgjengelighetserklaering — frivillig erklæring (LDL § 18 + IKT-forskriften gjelder; erklæringsplikt kun off. sektor).
-// Tekst fra juridisk/leveranser/tilgjengelighetserklaering.md. Samsvarsstatus venter tilgjengelighetstest (S3).
+// Tekst fra juridisk/leveranser/tilgjengelighetserklaering.md. Samsvarsstatus (punkt 3) fylt fra gjennomført
+// tilgjengelighetstest WEB-T46 (12. juni 2026); auditrapport audit/wcag-rapport-2026-06-12.md.
 // Kildebelegg: juridisk/KRAVREGISTER.md rad C1–C7 + KILDELOGG.md (hash-verifiserte speil-kilder + uutilsynet-/EAA-webkilder
 // med URL og lesedato). Endres tekst her, oppdater leveransefilen.
 
@@ -20,13 +21,8 @@ export default function Tilgjengelighet() {
 		<TekstSide
 			tittel="Tilgjengelighetserklæring"
 			ingress="Kortreist skal kunne brukes av alle. Her står hvilke krav som gjelder for oss, hva vi har forpliktet oss til utover kravene, hvordan det faktisk står til, og hvor du kan si fra."
-			oppdatert="10. juni 2026"
+			oppdatert="12. juni 2026"
 		>
-			<p>
-				<strong>UTKAST — til juristgjennomgang.</strong> Punkter merket
-				TODO-jurist ferdigstilles etter gjennomført tilgjengelighetstest.
-			</p>
-
 			<Seksjon tittel="1. Hvorfor vi publiserer denne erklæringen">
 				<p>
 					Som privat virksomhet rettet mot allmennheten har Kortreist plikt til
@@ -60,15 +56,31 @@ export default function Tilgjengelighet() {
 
 			<Seksjon tittel="3. Status">
 				<p>
-					<strong>Samsvarsstatus: under verifisering.</strong> [TODO-jurist:
-					erstattes etter gjennomført tilgjengelighetstest med «kortreist.store
-					er helt / delvis i samsvar med WCAG 2.1 AA» + dato for testen.]
+					<strong>
+						Samsvarsstatus: kortreist.store er delvis i samsvar med WCAG 2.1 AA.
+					</strong>{" "}
+					Tilgjengelighetstest ble gjennomført 12. juni 2026 med automatisk
+					kontroll (axe-core mot faktisk publiserte sider) supplert med manuelle
+					sjekker av tastaturnavigasjon, synlig fokus, berøringsflater,
+					bevegelse (prefers-reduced-motion) og blinkende innhold. Alle kritiske
+					og alvorlige funn ble utbedret, med ett dokumentert unntak.
 				</p>
-				<p>
-					Kjente avvik: [TODO-jurist: fylles fra audit-resultatet — hvert avvik
-					med berørt suksesskriterium, hvilket innhold det gjelder, og planlagt
-					utbedring. Inntil testen foreligger gjøres ingen påstand om samsvar.]
-				</p>
+				<p>Kjente avvik:</p>
+				<ul>
+					<li>
+						<strong>Betalingsknappen «Hurtigkjøp med Vipps»</strong> har hvit
+						tekst på Vipps&#39; merkevarefarge (oransje), som gir en
+						tekstkontrast på 3,1:1 der kravet for normal tekst er 4,5:1 (WCAG
+						1.4.3). Fargen og knappeutformingen er fastsatt av Vipps&#39; egen
+						merkevarespesifikasjon for betalingsknappen, og vi kan ikke endre
+						den uten å bryte betalingsleverandørens designkrav. Knappen
+						identifiseres ikke ved farge alene — Vipps-ordmerket og
+						«Hurtigkjøp»-teksten gir tekstlig identifikasjon — og samme kjøp kan
+						fullføres via den ordinære «Legg i kurv»-flyten, som tilfredsstiller
+						kravet. Vi tar dette opp som en merkevarekonflikt med Vipps og
+						oppdaterer når en tilgjengelig knappvariant er tilgjengelig.
+					</li>
+				</ul>
 				<p>
 					Erklæringen oppdateres etter hver tilgjengelighetstest og minst én
 					gang i året.
