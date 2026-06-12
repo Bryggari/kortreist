@@ -21,6 +21,7 @@ import {
 	henteSlotEtikett,
 	hentestederFra,
 	type TerskelKrav,
+	terskelKravFor,
 	tilCheckoutLinjer,
 	utkastFraCheckoutLinjer,
 	validerKjøpsgater,
@@ -259,6 +260,12 @@ export async function beginOrder(
 	// Per-linje-kontrakten (§7) — alle beløp fra DB-radene lest over.
 	const utkast = utkastFraCheckoutLinjer(linjer, input.leveringsvalg);
 
+	// WEB-T37 (ehl. § 11 / vilkår § 6): terskel-KRAVET avledes av core-rot
+	// terskelKravFor — samme delte regel som mobil/agent, aldri en web-lokal
+	// terskel-konstant. Brukes både til respons-metadataen (hvilke linjer/total
+	// som er over terskel) og som grunnlaget validerKjøpsgater håndhever mot.
+	const terskelKrav = terskelKravFor(linjer, utkast.sum_varer_inkl_mva);
+
 	// Kjøpsgatene (WEB-T38 fkjl. § 15 (2) avvik + WEB-T37 ehl. § 11 / vilkår
 	// § 6 terskel) håndheves av core-rot validerKjøpsgater — den ENE delte
 	// avvisningen (revisor-funn F1), slik at web, mobil og agent blokkerer
@@ -331,9 +338,10 @@ export async function beginOrder(
 		// Server-bekreftet terskel-tilstand (WEB-T37): nøyaktig de utløste
 		// linjene og total-flagget som ER bekreftet (alle, ellers hadde
 		// utkastet vært avvist over) — bæres videre til betalingsstarten.
+		// Avledet av core-rot terskelKravFor (samme regel som mobil/agent).
 		terskel_bekreftelse: {
-			linjer: dom.terskelKrav.linjer.map((t) => t.parti_id),
-			total: dom.terskelKrav.total !== null,
+			linjer: terskelKrav.linjer.map((t) => t.parti_id),
+			total: terskelKrav.total !== null,
 		},
 		utkast,
 	};

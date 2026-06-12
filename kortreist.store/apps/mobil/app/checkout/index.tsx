@@ -256,14 +256,41 @@ export type GateBekreftelser = {
  *  blokkering — den kaller den ENE delte funksjonen og legger KUN den kanal-
  *  spesifikke betalingsplikt-gaten (§ 16 (2) — knappen i steg 2) på toppen. */
 export function vurderGater(
-	linjer: CheckoutLinje[],
-	varesumInklMva: number,
-	b: GateBekreftelser,
+	kravEllerLinjer: GateKrav | CheckoutLinje[],
+	bEllerVaresum: GateBekreftelser | number,
+	b3?: GateBekreftelser,
 ): { klar: boolean; mangler: string[] } {
+	// To kallformer mot samme delte core-håndheving (F1):
+	//   vurderGater(linjer, varesum, b)  — fra DB-prisbare linjer (skjermen)
+	//   vurderGater(krav, b)             — fra et alt avledet GateKrav
+	// Begge ender i ÉN core-rot validerKjøpsgater-kall. Et GateKrav projiseres
+	// til en minimal CheckoutLinje-liste (kun feltene gaten leser); varesummen
+	// for total-gaten hentes da fra krav.terskel.total. Bekreftelses-settene
+	// faller tilbake til tomt (?? []) slik at et manglende sett BLOKKERER i
+	// stedet for å kaste. Ingen lokal terskel-avledning — terskelKravFor (via
+	// gateKravFor / krav) er den eneste kilden.
+	let linjer: CheckoutLinje[];
+	let varesumInklMva: number;
+	let b: GateBekreftelser;
+	if (Array.isArray(kravEllerLinjer)) {
+		linjer = kravEllerLinjer;
+		varesumInklMva = bEllerVaresum as number;
+		b = b3 as GateBekreftelser;
+	} else {
+		const krav = kravEllerLinjer;
+		linjer = [
+			...krav.avvik.map((a) => gateLinje(a.parti_id, a.produkt_navn, a.tekst)),
+			...krav.terskel.linjer.map((t) =>
+				gateLinje(t.parti_id, t.produkt_navn, null, t.mengde, t.enhet),
+			),
+		];
+		varesumInklMva = krav.terskel.total?.varesum_inkl_mva ?? 0;
+		b = bEllerVaresum as GateBekreftelser;
+	}
 	const dom = validerKjøpsgater(linjer, varesumInklMva, {
-		aksepterteAvvik: b.aksepterteAvvik,
-		bekreftedeTerskelLinjer: b.bekreftedeTerskelLinjer,
-		terskelTotalBekreftet: b.terskelTotalBekreftet,
+		aksepterteAvvik: b.aksepterteAvvik ?? [],
+		bekreftedeTerskelLinjer: b.bekreftedeTerskelLinjer ?? [],
+		terskelTotalBekreftet: b.terskelTotalBekreftet === true,
 	});
 	const mangler: string[] = [];
 	for (const a of dom.manglerAvvik) mangler.push(`avvik:${a.parti_id}`);
@@ -272,6 +299,33 @@ export function vurderGater(
 	if (dom.manglerTerskel.total !== null) mangler.push("terskel:total");
 	if (!b.betalingspliktBekreftet) mangler.push("betalingsplikt");
 	return { klar: dom.ok && b.betalingspliktBekreftet, mangler };
+}
+
+/** Minimal CheckoutLinje-projeksjon for validerKjøpsgater — kun feltene gaten
+ *  faktisk leser (parti_id, produkt_navn, avvik, mengde, enhet). Resten er
+ *  irrelevant for dommen og fylles nøytralt. */
+function gateLinje(
+	parti_id: string,
+	produkt_navn: string,
+	avvik: string | null,
+	mengde = 0,
+	enhet = "",
+): CheckoutLinje {
+	return {
+		parti_id,
+		produkt_navn,
+		enhet,
+		produsent_id: "",
+		produsent_navn: "",
+		produsent_sted: "",
+		mengde,
+		pris_grunnlag: 0,
+		selger_av_rekord: "produsent",
+		hentested: "",
+		hentested_lat: 0,
+		hentested_lon: 0,
+		avvik,
+	};
 }
 
 /** kurv.avvik_aksept-payload (0031) — samme form som web POST /api/vipps/start.
@@ -843,7 +897,7 @@ export default function CheckoutSkjerm() {
 			setFeil("Sjekk feltene og prøv igjen.");
 			return;
 		}
-		const vurdering = vurderGater(linjer, utkast.sum_varer_inkl_mva, {
+		const vurdering = vurderGater(krav, {
 			aksepterteAvvik: alleAvvik,
 			bekreftedeTerskelLinjer: alleTerskel,
 			terskelTotalBekreftet: totalBekreftet,
@@ -864,7 +918,7 @@ export default function CheckoutSkjerm() {
 	 *  starter betaling; uten den er kjøpet blokkert (vurderGater). */
 	async function bestillMedBetalingsplikt() {
 		if (!kurv || betaler) return;
-		const vurdering = vurderGater(linjer, utkast.sum_varer_inkl_mva, {
+		const vurdering = vurderGater(krav, {
 			aksepterteAvvik: alleAvvik,
 			bekreftedeTerskelLinjer: alleTerskel,
 			terskelTotalBekreftet: totalBekreftet,

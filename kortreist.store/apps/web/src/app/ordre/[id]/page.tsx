@@ -257,15 +257,32 @@ export default async function OrdreSide({
 
 	// ---------- QR ved henting (funksjonsspec §3.2): deterministisk fra
 	// sporings_id, samme payload som T08-sporingssiden ----------
+	// qrSvg KASTER på en sporings_id som ikke er kanonisk (kr-<32 hex>) — en
+	// slik id kan komme fra den offentlige fallback-kilden (sporingspost.qr_ref)
+	// eller en historisk/test-rad. Det skal ALDRI velte hele ordresiden (500):
+	// en linje med ugyldig id utelates fra QR-seksjonen, resten av ordren vises.
 	const visQr = leveringsvalg === "henting" && !saer;
 	const qrKort = visQr
-		? await Promise.all(
-				varer
-					.filter(
-						(v): v is VareVisning & { sporingsId: string } =>
-							v.sporingsId !== null,
-					)
-					.map(async (v) => ({ vare: v, svg: await qrSvg(v.sporingsId) })),
+		? (
+				await Promise.all(
+					varer
+						.filter(
+							(v): v is VareVisning & { sporingsId: string } =>
+								v.sporingsId !== null,
+						)
+						.map(async (v) => {
+							try {
+								return { vare: v, svg: await qrSvg(v.sporingsId) };
+							} catch {
+								// Ugyldig/ukanonisk sporings_id — ingen QR for denne linjen,
+								// men ordren rendres (varelinjen vises uansett under).
+								return null;
+							}
+						}),
+				)
+			).filter(
+				(k): k is { vare: VareVisning & { sporingsId: string }; svg: string } =>
+					k !== null,
 			)
 		: [];
 

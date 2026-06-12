@@ -310,11 +310,17 @@ export type Kjøpsgatedom = {
 export function validerKjøpsgater(
 	linjer: CheckoutLinje[],
 	varesumInklMva: number,
-	bekreftelser: Kjøpsgatebekreftelser,
+	bekreftelser?: Partial<Kjøpsgatebekreftelser> | null,
 ): Kjøpsgatedom {
+	// Hard kjerne mot null (D1): ingen kanal kan velte den delte gaten ved å
+	// utelate bekreftelser. Et manglende sett tolkes som «ingen bekreftelser»
+	// (?? []) — gaten BLOKKERER da (manglerAvvik/-Terskel ikke-tomt), den
+	// kaster ALDRI. Defensiv tolking, ikke svekket håndheving.
+	const b = bekreftelser ?? {};
+
 	// Avvik (fkjl. § 15 (2)) — hver B/E-linje med opplyst avvik må være
 	// uttrykkelig akseptert per vare. Klasse A (avvik=null) utløser aldri.
-	const aksepterte = new Set(bekreftelser.aksepterteAvvik);
+	const aksepterte = new Set(b.aksepterteAvvik ?? []);
 	const manglerAvvik = linjer.flatMap((l) =>
 		typeof l.avvik === "string" && !aksepterte.has(l.parti_id)
 			? [{ parti_id: l.parti_id, produkt_navn: l.produkt_navn, avvik: l.avvik }]
@@ -324,12 +330,12 @@ export function validerKjøpsgater(
 	// Terskel (ehl. § 11 / vilkår § 6) — utløste linjer og/eller total over
 	// terskel må være eksplisitt bekreftet. Under terskel kreves ingenting.
 	const terskelKrav = terskelKravFor(linjer, varesumInklMva);
-	const bekreftedeLinjer = new Set(bekreftelser.bekreftedeTerskelLinjer);
+	const bekreftedeLinjer = new Set(b.bekreftedeTerskelLinjer ?? []);
 	const manglerTerskelLinjer = terskelKrav.linjer.filter(
 		(t) => !bekreftedeLinjer.has(t.parti_id),
 	);
 	const manglerTerskelTotal =
-		terskelKrav.total !== null && bekreftelser.terskelTotalBekreftet !== true;
+		terskelKrav.total !== null && b.terskelTotalBekreftet !== true;
 
 	return {
 		ok:
