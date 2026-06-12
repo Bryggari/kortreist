@@ -20,6 +20,8 @@ import {
 	type HenteSlot,
 	henteSlotEtikett,
 	hentestederFra,
+	type TerskelKrav,
+	terskelKravFor,
 	tilCheckoutLinjer,
 	utkastFraCheckoutLinjer,
 } from "@kortreist/core/ordre";
@@ -69,6 +71,24 @@ export const CheckoutInputSkjema = z
 		hentested: z.string().trim().max(200).optional(),
 		hente_slot: z.string().trim().max(40).optional(),
 		adresse: z.string().trim().max(200).optional(),
+		/**
+		 * WEB-T38 (fkjl. § 15 (2)): parti-id-er der kjøperen UTTRYKKELIG har
+		 * akseptert det opplyste avviket (per-vare-kontrollen i kassen — aldri
+		 * en samlet boks, aldri generelle vilkår). Kun id-ene sendes; selve
+		 * avvikssteksten er alltid server-avledet fra DB-radene. Avviksklasse-
+		 * linjer uten aksept avvises i beginOrder (avvik_ikke_akseptert).
+		 */
+		aksepterte_avvik: z.array(z.uuid()).max(200).optional(),
+		/**
+		 * WEB-T37 (ehandelsloven § 11 d / vilkår § 6): parti-id-er der kjøperen
+		 * EKSPLISITT har bekreftet en mengde over terskelen («Du bestiller 50 kg
+		 * gulrot — bekreft»). Kun id-ene sendes; mengde/enhet/varesum som logges
+		 * er alltid server-avledet fra DB-kurven. Utløste linjer uten
+		 * bekreftelse avvises i beginOrder (terskel_ikke_bekreftet).
+		 */
+		terskel_bekreftede_linjer: z.array(z.uuid()).max(200).optional(),
+		/** WEB-T37: eksplisitt bekreftelse av varesum over total-terskelen. */
+		terskel_total_bekreftet: z.boolean().optional(),
 	})
 	.superRefine((d, ctx) => {
 		if (d.leveringsvalg === "henting") {
@@ -153,6 +173,15 @@ export type OrdreUtkastRespons = {
 	adresse: string | null;
 	/** ISO-tidspunkt da første aktive reservasjon utløper (TTL §14-R2). */
 	reservasjon_utloper: string | null;
+	/** WEB-T38: server-bekreftede parti-id-er med uttrykkelig akseptert
+	 *  avvik (fkjl. § 15 (2)) — bæres videre til /api/vipps/start, som
+	 *  persisterer aksepten på kurv-raden før betaling. */
+	aksepterte_avvik: string[];
+	/** WEB-T37 (ehl. § 11 d): server-bekreftet terskel-tilstand — utløste
+	 *  linjer (parti-id-er) og om totalen er over terskel. Bæres videre til
+	 *  /api/vipps/start, som persisterer bekreftelsen på kurv-raden (med
+	 *  server-avledet mengde/varesum + tidsstempel) før betaling. */
+	terskel_bekreftelse: { linjer: string[]; total: boolean };
 	utkast: OrdreUtkast;
 };
 
@@ -168,6 +197,21 @@ export type BeginOrderResultat =
 			status: "linjer_utilgjengelige";
 			utsolgte: string[];
 			reserverte_uprisbare: string[];
+	  }
+	| {
+			/** WEB-T38 (fkjl. § 15 (2)): kurven har avviksklasse-linjer (B/E)
+			 *  der det opplyste avviket IKKE er uttrykkelig akseptert per vare
+			 *  — utkastet avvises. Klasse A-linjer utløser aldri dette. */
+			status: "avvik_ikke_akseptert";
+			mangler: { parti_id: string; produkt_navn: string; avvik: string }[];
+	  }
+	| {
+			/** WEB-T37 (ehl. § 11 d / vilkår § 6): kurven har mengde over
+			 *  terskel (per vare og/eller varesum) som IKKE er eksplisitt
+			 *  bekreftet — utkastet avvises. Under terskel utløses dette aldri
+			 *  (flyten er uendret). Bekreftelse, ikke salgsblokkering. */
+			status: "terskel_ikke_bekreftet";
+			mangler: TerskelKrav;
 	  };
 
 /**
@@ -212,6 +256,45 @@ export async function beginOrder(
 		};
 	}
 
+	// WEB-T38 (fkjl. § 15 (2) — «uttrykkelig og særskilt aksepterte dette
+	// avviket»): hver avviksklasse-linje (B/E — avvik avledet av DB-raden i
+	// core) MÅ være uttrykkelig akseptert per vare. Generelle vilkår er ikke
+	// nok (N2/funn #17). Klasse A-linjer har avvik=null og passerer uendret.
+	const aksepterte = new Set(input.aksepterte_avvik ?? []);
+	const manglerAksept = linjer.flatMap((l) =>
+		typeof l.avvik === "string" && !aksepterte.has(l.parti_id)
+			? [{ parti_id: l.parti_id, produkt_navn: l.produkt_navn, avvik: l.avvik }]
+			: [],
+	);
+	if (manglerAksept.length > 0) {
+		return { status: "avvik_ikke_akseptert", mangler: manglerAksept };
+	}
+
+	// Per-linje-kontrakten (§7) — alle beløp fra DB-radene lest over.
+	const utkast = utkastFraCheckoutLinjer(linjer, input.leveringsvalg);
+
+	// WEB-T37 (ehandelsloven § 11 d / vilkår § 6 — «For uvanlig store mengder
+	// ber vi deg bekrefte særskilt før kjøpet gjennomføres»): mengde over
+	// terskel (per vare og/eller varesum, core-regelen terskelKravFor på
+	// DB-kurvens linjer) MÅ være eksplisitt bekreftet. Under terskel kreves
+	// ingenting — flyten er uendret. Bindings-bevis, ikke samtykke-banner.
+	const terskelKrav = terskelKravFor(linjer, utkast.sum_varer_inkl_mva);
+	const bekreftedeLinjer = new Set(input.terskel_bekreftede_linjer ?? []);
+	const manglerTerskelLinjer = terskelKrav.linjer.filter(
+		(t) => !bekreftedeLinjer.has(t.parti_id),
+	);
+	const manglerTerskelTotal =
+		terskelKrav.total !== null && input.terskel_total_bekreftet !== true;
+	if (manglerTerskelLinjer.length > 0 || manglerTerskelTotal) {
+		return {
+			status: "terskel_ikke_bekreftet",
+			mangler: {
+				linjer: manglerTerskelLinjer,
+				total: manglerTerskelTotal ? terskelKrav.total : null,
+			},
+		};
+	}
+
 	// Hentested må være ett av kurvens faktiske hentesteder (server-sannhet).
 	let hentested: string | null = null;
 	if (input.leveringsvalg === "henting") {
@@ -224,9 +307,6 @@ export async function beginOrder(
 		}
 		hentested = input.hentested;
 	}
-
-	// Per-linje-kontrakten (§7) — alle beløp fra DB-radene lest over.
-	const utkast = utkastFraCheckoutLinjer(linjer, input.leveringsvalg);
 
 	// Reservasjonsfrist (egne aktive reservasjoner, RLS 0006): første utløp.
 	const resvRes = await supabase
@@ -260,6 +340,19 @@ export async function beginOrder(
 		adresse:
 			input.leveringsvalg === "levering" ? (input.adresse ?? null) : null,
 		reservasjon_utloper: reservasjonUtloper,
+		// Server-bekreftet: nøyaktig de avvikslinjene som ER akseptert (alle,
+		// ellers hadde utkastet vært avvist over) — klienten bærer settet
+		// videre til betalingsstarten.
+		aksepterte_avvik: linjer
+			.filter((l) => typeof l.avvik === "string")
+			.map((l) => l.parti_id),
+		// Server-bekreftet terskel-tilstand (WEB-T37): nøyaktig de utløste
+		// linjene og total-flagget som ER bekreftet (alle, ellers hadde
+		// utkastet vært avvist over) — bæres videre til betalingsstarten.
+		terskel_bekreftelse: {
+			linjer: terskelKrav.linjer.map((t) => t.parti_id),
+			total: terskelKrav.total !== null,
+		},
 		utkast,
 	};
 }

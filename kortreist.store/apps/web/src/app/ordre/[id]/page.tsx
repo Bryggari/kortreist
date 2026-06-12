@@ -373,9 +373,15 @@ export default async function OrdreSide({
 								<dd className="text-ink">{kronerDesimal(gebyrOre / 100)}</dd>
 							</div>
 						)}
+						{/* WEB-T39 (mfl. § 11 (4) / §14-R6 / vilkår § 10): den AKTIVT
+						    valgte frivillige avrundingen som EGEN linje på ordren —
+						    aldri bakt inn i varesum/total-linjen. Uten opt-in er
+						    avrunding_til_stiftelse 0 og linjen finnes ikke. */}
 						{avrundOre > 0 && (
-							<div className="flex justify-between">
-								<dt className="text-ink-3">Avrundet opp til stiftelsen</dt>
+							<div data-avrunding-linje className="flex justify-between">
+								<dt className="text-ink-3">
+									Frivillig avrunding — uavkortet til stiftelsen
+								</dt>
 								<dd className="text-ink">{kronerDesimal(avrundOre / 100)}</dd>
 							</div>
 						)}

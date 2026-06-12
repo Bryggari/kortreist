@@ -93,6 +93,10 @@ export async function GET(request: NextRequest) {
 
 	const kurvId = betaling.metadata?.kurv_id ?? "";
 	const gebyrKroner = Number(betaling.metadata?.leveringsgebyr ?? Number.NaN);
+	// WEB-T39 (mfl. § 11 (4)): rund-opp er KUN sann ved eksplisitt «1» fra
+	// metadataen /api/vipps/start skrev etter aktivt opt-in — manglende/annen
+	// verdi er false, og p_avrund_oppover sendes alltid eksplisitt til RPC-en
+	// (aldri RPC-default): ingen tilleggsbetaling uten uttrykkelig samtykke.
 	const rundOpp = betaling.metadata?.rund_opp === "1";
 	if (
 		!UUID_REGEX.test(kurvId) ||

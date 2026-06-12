@@ -1,0 +1,77 @@
+{
+  "prosjekt": "Kortreist nettside — juridisk samsvarspakke (BESLUTNINGSLISTE #10-20). EGEN /sjef-sesjon, parallelt spor. FORUTSETNING: kjøres mot samme repo ETTER at baseline-tasks i plan-web.sjef.json er PASS — T34 krever T31; T35/T38/T40 krever T06; T35/T36/T37/T39/T43 krever T11/T12; T37/T38 krever T10; T41 krever T05/T18; T42 krever T15; T43 krever T13; T44 krever T26. Disse er bevisst IKKE depends_on her (ville vært dangling i en frittstaaende fil) — de er prerequisitter, ikke interne kanter. Interne depends_on serialiserer kun tasks som redigerer samme fil (checkout/page.tsx, produktside, ordre.ts).",
+  "spec": "spec/02-nettside-byggespec.md",
+  "design": "spec/01-design-system.md",
+  "tasks": [
+    {
+      "id": "WEB-T34",
+      "ordre_path": "ordrer/WEB-T34.md",
+      "verify_command": "node scripts/verify-WEB-T34.js"
+    },
+    {
+      "id": "WEB-T41",
+      "ordre_path": "ordrer/WEB-T41.md",
+      "verify_command": "node scripts/verify-WEB-T41.js && node scripts/verify-design.js"
+    },
+    {
+      "id": "WEB-T42",
+      "ordre_path": "ordrer/WEB-T42.md",
+      "verify_command": "node scripts/verify-WEB-T42.js && node scripts/verify-design.js"
+    },
+    {
+      "id": "WEB-T43",
+      "ordre_path": "ordrer/WEB-T43.md",
+      "verify_command": "node scripts/verify-WEB-T43.js"
+    },
+    {
+      "id": "WEB-T44",
+      "ordre_path": "ordrer/WEB-T44.md",
+      "verify_command": "node scripts/verify-WEB-T44.js && node scripts/verify-design.js"
+    },
+    {
+      "id": "WEB-T40",
+      "ordre_path": "ordrer/WEB-T40.md",
+      "verify_command": "node scripts/verify-WEB-T40.js && node scripts/verify-design.js"
+    },
+    {
+      "id": "WEB-T35",
+      "ordre_path": "ordrer/WEB-T35.md",
+      "verify_command": "node scripts/verify-WEB-T35.js && node scripts/verify-design.js",
+      "depends_on": [
+        "WEB-T40"
+      ]
+    },
+    {
+      "id": "WEB-T38",
+      "ordre_path": "ordrer/WEB-T38.md",
+      "verify_command": "node scripts/verify-WEB-T38.js && node scripts/verify-design.js",
+      "depends_on": [
+        "WEB-T35"
+      ]
+    },
+    {
+      "id": "WEB-T36",
+      "ordre_path": "ordrer/WEB-T36.md",
+      "verify_command": "node scripts/verify-WEB-T36.js && node scripts/verify-design.js",
+      "depends_on": [
+        "WEB-T38"
+      ]
+    },
+    {
+      "id": "WEB-T37",
+      "ordre_path": "ordrer/WEB-T37.md",
+      "verify_command": "node scripts/verify-WEB-T37.js && node scripts/verify-design.js",
+      "depends_on": [
+        "WEB-T36"
+      ]
+    },
+    {
+      "id": "WEB-T39",
+      "ordre_path": "ordrer/WEB-T39.md",
+      "verify_command": "node scripts/verify-WEB-T39.js && node scripts/verify-design.js",
+      "depends_on": [
+        "WEB-T37"
+      ]
+    }
+  ]
+}

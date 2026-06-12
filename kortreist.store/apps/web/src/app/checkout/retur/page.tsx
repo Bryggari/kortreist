@@ -236,9 +236,14 @@ export default async function ReturSide({
 							{betaling ? ` · ${betaling.status}` : ""}
 						</dd>
 					</div>
+					{/* WEB-T39 (mfl. § 11 (4) / vilkår § 10): aktivt valgt frivillig
+					    avrunding som EGEN linje på kvitteringen — uten opt-in er
+					    DB-kolonnen 0 og linjen finnes ikke. */}
 					{avrunding > 0 && (
-						<div className="flex justify-between">
-							<dt className="text-ink-2">Avrundet opp til stiftelsen</dt>
+						<div data-avrunding-linje className="flex justify-between">
+							<dt className="text-ink-2">
+								Frivillig avrunding — uavkortet til stiftelsen
+							</dt>
 							<dd className="text-ink">{kronerDesimal(avrunding)}</dd>
 						</div>
 					)}

@@ -65,6 +65,31 @@ export async function POST(request: NextRequest) {
 				},
 				{ status: 409 },
 			);
+		case "avvik_ikke_akseptert":
+			// WEB-T38 (fkjl. § 15 (2)): avviksklasse-linjer uten uttrykkelig
+			// per-vare-aksept — utkastet avvises med de konkrete avvikene
+			// (server-avledet fra DB-radene), så kassen kan vise dem ved linjen.
+			return NextResponse.json(
+				{
+					feil: "Bekreft det opplyste avviket for hver merket vare før du går videre.",
+					status: "avvik_ikke_akseptert",
+					mangler: resultat.mangler,
+				},
+				{ status: 409 },
+			);
+		case "terskel_ikke_bekreftet":
+			// WEB-T37 (ehandelsloven § 11 d / vilkår § 6): mengde over terskel
+			// (per vare og/eller varesum) uten eksplisitt bekreftelse — utkastet
+			// avvises med de konkrete kravene (server-avledet mengde/varenavn/
+			// varesum), så kassen kan vise dem ved kontrollen.
+			return NextResponse.json(
+				{
+					feil: "Bekreft de uvanlig store mengdene før du går videre.",
+					status: "terskel_ikke_bekreftet",
+					mangler: resultat.mangler,
+				},
+				{ status: 409 },
+			);
 		case "utkast_klart":
 			return NextResponse.json(resultat);
 	}

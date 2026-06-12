@@ -69,6 +69,21 @@ export type Kategori = (typeof KATEGORIER)[number];
 export const ENHETER = ["kg", "stk", "l", "ml", "g"] as const;
 export type Enhet = (typeof ENHETER)[number];
 
+/**
+ * UN/CEFACT Recommendation 20-kode per salgsenhet (schema.org `unitCode`,
+ * WEB-T47/T48 — spec/06 §M5/§M11): KGM = kilogram, GRM = gram, LTR = liter,
+ * MLT = milliliter, H87 = stykk (piece). ÉN kilde — web-JSON-LD (../web/
+ * jsonld), agent-flaten (../agent/lesing re-eksporterer) og manifestene
+ * leser herfra.
+ */
+export const UNITCODE_FOR_ENHET: Record<Enhet, string> = {
+	kg: "KGM",
+	g: "GRM",
+	l: "LTR",
+	ml: "MLT",
+	stk: "H87",
+};
+
 /** parti_kvalitetsklasse_check (0009): 1_kurant/2_ukurant (M0) + A/B/E (M3). */
 export const KVALITETSKLASSER = [
 	"1_kurant",
@@ -113,6 +128,21 @@ export type PartiStatus = (typeof PARTI_STATUSER)[number];
 /** ordrelinje_linjetype_check (0001). */
 export const LINJETYPER = ["vare", "levering", "provisjon"] as const;
 export type Linjetype = (typeof LINJETYPER)[number];
+
+/**
+ * ordrelinje_angrerett_status_check (0030) — WEB-T35 (juridisk funn #12).
+ * Angrerett-status per vare (angrl. § 22 b unntak / §§ 20–21 hovedregel),
+ * avledet i core (validering.ts angrerettStatus) og logget på ordrelinjen
+ * ved betaling, slik at det alltid kan dokumenteres hva kjøperen aksepterte
+ * (§ 7 bevisbyrde jf. § 8 første ledd bokstav k). Samme verdier brukes som
+ * parti-/produkt-override i produkt.juridisk_status jsonb (T31 — ingen ny
+ * produkt-kolonne).
+ */
+export const ANGRERETT_STATUSER = [
+	"unntatt_ferskvare",
+	"angrerett_14_dager",
+] as const;
+export type AngrerettStatus = (typeof ANGRERETT_STATUSER)[number];
 
 /** sporingspost_hendelse_check (0001). */
 export const SPORING_HENDELSER = [
@@ -160,6 +190,14 @@ export type JuridiskStatusFelter = {
 	opprinnelsesland?: string; // frukt/grønt/bær/egg
 	geografisk_opphav?: string; // honning
 	vektklasse?: string; // egg (kvalitets-/vektklasse) + fisk (vektklasse, valgfri)
+	/**
+	 * WEB-T35: valgfri per-produkt-override av angrerett-statusen som ellers
+	 * avledes av kategorien (validering.ts angrerettStatus, angrl. § 22 b /
+	 * §§ 20–21). Gyldige verdier = ANGRERETT_STATUSER; alt annet ignoreres
+	 * (kategori-defaulten gjelder da). Bor i jsonb per ordrekravet — ingen ny
+	 * produkt-kolonne.
+	 */
+	angrerett?: string;
 };
 
 /** Les typede merkingsfelter ut av produkt.juridisk_status (jsonb). */
@@ -182,6 +220,7 @@ export function juridiskStatus(
 		opprinnelsesland: str("opprinnelsesland"),
 		geografisk_opphav: str("geografisk_opphav"),
 		vektklasse: str("vektklasse"),
+		angrerett: str("angrerett"),
 	};
 }
 
@@ -265,6 +304,9 @@ export type Parti = Pick<
 	pris_grunnlag: NonNullable<PartiRad["pris_grunnlag"]>;
 	hentested: NonNullable<PartiRad["hentested"]>;
 	ordinaer_pris?: PartiRad["ordinaer_pris"];
+	/** WEB-T38: konkret grunn til at varen er reddet (0009 Del D — kun
+	 *  avviksklasser). Kilden for avviksTekst (fkjl. § 15 (2)-opplysningen). */
+	rescue_story?: PartiRad["rescue_story"];
 	// §18.3 core-avledninger: lat/lon fra parti.lokasjon_geo
 	hentested_lat: number;
 	hentested_lon: number;
@@ -349,6 +391,16 @@ export type OrdreLinjeUtkast = {
 	selger_av_rekord: SelgerAvRekord & OrdrelinjeRad["selger_av_rekord"];
 	mva_sats: OrdrelinjeRad["mva_sats"];
 	linjebelop_inkl_mva: number; // utledning — ikke DB-kolonne
+	/**
+	 * WEB-T35: angrerett-status per varelinje (angrl. § 8 (1) k — unntaket
+	 * skal opplyses FØR avtaleinngåelse, per linje jf. juridisk N1). Avledes
+	 * i core (angrerettStatus) av kategori + jsonb-override og bæres i
+	 * utkastet til kassen; ved betaling logger DB-RPC-en (0030) samme
+	 * avledning på ordrelinje.angrerett_status. null = tjenestelinje
+	 * (levering) eller kanal som ikke har avledningsgrunnlaget i minne —
+	 * visningen påstår da ingenting.
+	 */
+	angrerett: AngrerettStatus | null;
 };
 
 export type OrdreUtkast = {
@@ -371,11 +423,15 @@ export function byggOrdreUtkast(
 		produkt: Pick<Produkt, "navn">;
 		produsent: Pick<Produsent, "navn">;
 		mengde: number;
+		/** WEB-T35: core-avledet angrerett-status (angrerettStatus i
+		 *  validering.ts). Valgfri av bakoverkompatibilitet — kanaler uten
+		 *  avledningsgrunnlag i minne utelater den (→ null i utkastet). */
+		angrerett?: AngrerettStatus | null;
 	}[],
 	leveringsvalg: "henting" | "levering",
 ): OrdreUtkast {
 	const ordrelinjer: OrdreLinjeUtkast[] = linjer.map(
-		({ parti, produkt, produsent, mengde }) => {
+		({ parti, produkt, produsent, mengde, angrerett }) => {
 			const enhetspris_eks_mva = parti.pris_grunnlag;
 			const linjebelop_eks = enhetspris_eks_mva * mengde;
 			const linjebelop_inkl_mva = Math.round(linjebelop_eks * (1 + MVA_VARE));
@@ -389,6 +445,7 @@ export function byggOrdreUtkast(
 				selger_av_rekord: parti.selger_av_rekord,
 				mva_sats: MVA_VARE,
 				linjebelop_inkl_mva,
+				angrerett: angrerett ?? null,
 			};
 		},
 	);
@@ -414,6 +471,8 @@ export function byggOrdreUtkast(
 			selger_av_rekord: "kortreist",
 			mva_sats: MVA_TJENESTE,
 			linjebelop_inkl_mva: leveringsgebyr_inkl_mva,
+			// Tjenestelinje — vare-unntaket i § 22 b gjelder ikke; merkes aldri.
+			angrerett: null,
 		});
 	}
 
@@ -518,3 +577,59 @@ export function klasseEtikett(klasse: string): string {
 	const kanonisk = kanoniskKlasse(klasse);
 	return kanonisk ? KLASSE_ETIKETT[kanonisk] : klasse;
 }
+
+// ------------------------------------------------------------------
+// Opplyst avvik + uttrykkelig aksept (WEB-T38, juridisk funn #17 / N2).
+// Forbrukerkjøpsloven § 15 annet ledd (LOV-2002-06-21-34, lest 2026-06-11
+// fra kanonisk speil, sha256:bfe902da7c2978587ba104a521c95602acbe33f5f74fa2
+// 605d3bed2628621ace): tingen skal svare til de alminnelige kravene «med
+// mindre forbrukeren ved inngåelsen av avtalen ble spesielt opplyst om at
+// en bestemt egenskap ved tingen ville avvike fra disse kravene, og
+// uttrykkelig og særskilt aksepterte dette avviket». Generelle vilkår er
+// ikke nok (N2 pkt. 3): avviket vises PER VARE og aksepteres PER VARE i
+// kjøpsflyten; aksepten logges på ordrelinjen (0031).
+// ------------------------------------------------------------------
+
+/** Avviksklasse = klasse med opplyst avvik som krever uttrykkelig aksept
+ *  (kanonisk B/E — A er ordinær vare uten aksept-krav). */
+export function erAvviksklasse(klasse: string): boolean {
+	const kanonisk = kanoniskKlasse(klasse);
+	return kanonisk === "B" || kanonisk === "E";
+}
+
+/**
+ * Klassebeskrivelse når partiet mangler rescue_story (B-partier i seed har
+ * null): den opplyste «bestemte egenskapen» er da klasse-designasjonen selv
+ * (0009/arkitektur §4: B = ukurant sortering, E = reddet fra matsvinn).
+ * Vilkår §7-språket («uvanlig fasong, kort holdbarhet eller overskudds-
+ * parti») — én kilde for produktside, kasse og verify.
+ */
+export const AVVIK_KLASSEBESKRIVELSE: Record<"B" | "E", string> = {
+	B: "Ukurant vare utenfor standard sortering — for eksempel uvanlig størrelse eller fasong. Smak og kvalitet er som beskrevet.",
+	E: "Reddet fra matsvinn — for eksempel uvanlig fasong, kort holdbarhet eller overskuddsparti.",
+};
+
+/**
+ * Det konkrete opplyste avviket for et parti (fkjl. § 15 (2)-opplysningen):
+ * partiets egen rescue_story når den finnes (den faktiske grunnen fra DB),
+ * ellers klassebeskrivelsen for avviksklassen. null = ordinær klasse A —
+ * ingen aksept kreves, kjøpsflyten er uendret.
+ */
+export function avviksTekst(
+	parti: Pick<Parti, "kvalitetsklasse"> & {
+		rescue_story?: string | null;
+	},
+): string | null {
+	const kanonisk = kanoniskKlasse(parti.kvalitetsklasse);
+	if (kanonisk !== "B" && kanonisk !== "E") return null;
+	const story = parti.rescue_story?.trim();
+	return story || AVVIK_KLASSEBESKRIVELSE[kanonisk];
+}
+
+/** Logget aksept-form (kurv.avvik_aksept[parti_id] / ordrelinje.
+ *  avvik_akseptert, 0031): tidsstempel + teksten som ble akseptert. */
+export type AvvikAksept = {
+	akseptert_tid: string;
+	avvik: string;
+	kvalitetsklasse: Kvalitetsklasse;
+};

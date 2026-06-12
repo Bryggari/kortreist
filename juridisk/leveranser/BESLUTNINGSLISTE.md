@@ -5,6 +5,8 @@ Format per punkt: forslag → alternativ → konsekvens.
 
 ## Beslutninger i tekstene
 
+> **STATUS: #1–9 LÅST 2026-06-10** (godkjent av prosjekteier) og innarbeidet i personvern.md / vilkar.md / tilgjengelighetserklaering.md. Valgt = «Forslag»-kolonnen for alle ni. `[BESLUTNING]`-merkene i tekstene er fjernet. Sync til `kortreist.store/apps/web/.../page.tsx` skjer ved neste commit av det treet.
+
 | # | Punkt | Forslag | Alternativ | Konsekvens |
 |---|---|---|---|---|
 | 1 | **Personvernombud** | Nei — ingen av art. 37-vilkårene treffer (liten privat aktør, ingen storskala monitorering/art. 9). Skriv den interne vurderingen ned (én side) | Frivillig ombud | Frivillig ombud gir troverdighet, men da gjelder alle ombuds-pliktene fullt ut |
@@ -35,6 +37,8 @@ Format per punkt: forslag → alternativ → konsekvens.
 | 21 | **Hosting velges og pinnes til EU-region** + databehandleravtale (Vercel: DPA selvutførende på Pro/Enterprise, men default-region er USA — sett fra1/cdg1; Supabase-region bekreftes Paris/Frankfurt) | GDPR art. 28, 44 flg.; DPA-fakta i KILDELOGG |
 | 22 | **Supabase DPA signeres** via dashboard (PandaDoc-flyt) når selskapet er registrert | GDPR art. 28 |
 | 23 | **Dagens publiserte tekster har faktafeil** som rettes av denne leveransen: /personvern påstår cookies som ikke settes, og e-postkvittering som ikke sendes | FAKTA.md avviksseksjon |
+
+> **STATUS #10: HÅNDTERT 2026-06-11 (WEB-T44).** Nedslagsfelt-cookien `kr_region` er innført og klassifisert: funksjonell preferansekapsel, **ikke** entydig «strengt nødvendig» (ekomloven § 3-15 andre ledd b — Datatilsynets nyhetssak 20.12.2024/17.01.2025: unntaket «gjelder bare der bruk av informasjonskapselen er en forutsetning for å kunne levere tjenesten»; katalogen fungerer uten valgt sted) → behandles som **samtykkepliktig** etter § 3-15 første ledd. Samtykket innhentes i selve /velg-sted-skjemaet: informasjon om hva som lagres, formål, hvem som leser, levetid og trekking står før submit-knappen; den aktive innsendingen er samtykkehandlingen; «Fjern stedsvalg»-knapp trekker samtykket like lett (sletter kapselen); ingenting forhåndsavkrysset; browsing aldri betinget. Revurderingspunktet i #5 er dermed håndtert uten banner: fortsatt ingen site-wide samtykkebanner, for ingen andre samtykkepliktige kapsler finnes (innloggingskapsler settes kun ved aktiv innlogging og er strengt nødvendige, § 3-15 andre ledd; kurv er localStorage). Personvern §7 oppdatert i leveransefil + web-side; full klassifisering med kildeanker i `kortreist.store/apps/web/src/lib/region-cookie.ts`; runtime-bevis i `kortreist.store/scripts/verify-WEB-T44.js`. Revurderes på nytt kun hvis analytics eller andre kapsler innføres.
 
 ## Avvik fra ønsket policy (stoppregel S4)
 

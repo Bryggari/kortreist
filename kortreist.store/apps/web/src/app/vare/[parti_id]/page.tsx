@@ -9,7 +9,10 @@
 // RLS: anon ser kun pakkede partier med ledig mengde (0006) → ellers 404.
 
 import {
+	ANGRERETT_ETIKETT,
+	ANGRERETT_FORKLARING,
 	allergenVisning,
+	angrerettStatus,
 	erRaaDrikkemelk,
 	validerMerkeFelter,
 } from "@kortreist/core/validering";
@@ -27,9 +30,12 @@ import { Merking } from "@/components/Merking";
 import { ProvenyBadge } from "@/components/ProvenyBadge";
 import { VippsExpress } from "@/components/VippsExpress";
 import {
+	avviksTekst,
 	KATEGORI_ETIKETT,
 	KLASSE_ETIKETT,
+	kanoniskKlasse,
 	kjopbarMengde,
+	klasseEtikett,
 	ordningEtikett,
 	prisInklMva,
 	rabattProsent,
@@ -109,6 +115,16 @@ export default async function VareSide({
 	// nr. 1 a). Ærlig §5-tilstand fra core: inneholder / ingen bekreftet /
 	// ikke oppgitt — aldri skjult, aldri implisitt allergenfri.
 	const allergener = allergenVisning(produkt.allergener);
+	// WEB-T35 (juridisk funn #12): angrerett-status per vare FØR kjøp —
+	// angrl. § 8 (1) k krever at § 22-unntaket opplyses før avtaleinngåelse.
+	// Avledet i core (kategori-default §22b/§§20–21 + jsonb-override, samme
+	// avledning som logges på ordrelinjen av DB-RPC-en ved betaling).
+	const angrerett = angrerettStatus(produkt.kategori, produkt.angrerett);
+	// WEB-T38 (juridisk funn #17): det konkrete opplyste avviket per vare
+	// (fkjl. § 15 (2): «spesielt opplyst om at en bestemt egenskap ved tingen
+	// ville avvike») — parti.rescue_story, ellers klassebeskrivelsen, avledet
+	// i core. null = ordinær klasse A (ingen avviksblokk, uendret flyt).
+	const avvik = avviksTekst(b.parti);
 	const sted = [produsent.sted, produsent.region].filter(Boolean).join(", ");
 	// WEB-T42 (angrl. § 9 a (1) b + vilkår §2): «Selges av …» per vare, FØR
 	// kjøp. «(næringsdrivende)» påstås KUN på grunnlag av lagret egenerklæring
@@ -225,6 +241,46 @@ export default async function VareSide({
 							<span className="font-medium text-ink">Allergener: </span>
 							<span className="text-ink-2">{allergener.tekst}</span>
 						</div>
+
+						{/* Angrerett-merket FØR kjøpshandlingen (WEB-T35/funn #12 —
+						    angrl. § 8 (1) k: § 22-unntak skal opplyses FØR avtale-
+						    inngåelse; vilkår §5: «Hver vare er merket før du
+						    kjøper»). Ren SSR-tekst (curl-lesbar), samme form som
+						    allergen-blokken over — tydelig merke, ikke tooltip. */}
+						<div
+							className="mt-3 rounded-md border border-border bg-subtle p-3 text-sm"
+							data-angrerett={angrerett}
+						>
+							<span className="font-medium text-ink">
+								{ANGRERETT_ETIKETT[angrerett]}
+							</span>
+							<span className="text-ink-2">
+								{" "}
+								— {ANGRERETT_FORKLARING[angrerett]}
+							</span>
+						</div>
+
+						{/* Opplyst avvik FØR kjøpshandlingen (WEB-T38/funn #17 —
+						    fkjl. § 15 (2): kjøperen skal være «spesielt opplyst» om
+						    den bestemte egenskapen som avviker, og aksepterer den
+						    «uttrykkelig og særskilt» PER VARE i kassen — aldri via
+						    generelle vilkår). Ren SSR-tekst (curl-lesbar), samme
+						    form som allergen-/angrerett-blokkene over. */}
+						{avvik && (
+							<div
+								className="mt-3 rounded-md border border-border bg-klasse2-bg p-3 text-sm"
+								data-avvik={kanoniskKlasse(b.parti.kvalitetsklasse) ?? ""}
+							>
+								<span className="font-medium text-ink">
+									{klasseEtikett(b.parti.kvalitetsklasse)} — opplyst avvik:{" "}
+								</span>
+								<span className="text-ink-2">{avvik}</span>
+								<span className="mt-1 block text-ink-3">
+									Du bekrefter akkurat dette avviket i kassen før betaling —
+									avviket er aldri gjemt i generelle vilkår.
+								</span>
+							</div>
+						)}
 
 						<div className="mt-4 space-y-2">
 							<VippsExpress partiId={b.parti.id} utsolgt={utsolgt} />

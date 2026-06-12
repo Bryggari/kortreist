@@ -89,7 +89,30 @@ export type VippsCreatePaymentRequest = {
 	userFlow: VippsUserFlow;
 	/** 3–100 tegn — vises for brukeren i appen. */
 	paymentDescription?: string;
-	/** Maks 5 nøkkel/verdi-par (nøkkel ≤100 tegn, verdi ≤500 tegn). */
+	/**
+	 * Maks 5 nøkkel/verdi-par (nøkkel ≤100 tegn, verdi ≤500 tegn).
+	 *
+	 * RUTINGPUNKT for frivillig øreavrunding (WEB-T39, §14-R6, mfl. § 11 (4)):
+	 * web-kanalen legger `rund_opp: "1" | "0"` her — «1» KUN etter kjøperens
+	 * aktive opt-in i kassen (aldri forhåndsvalgt; mfl. § 11 fjerde ledd,
+	 * LOV-2009-01-09-2: «Før en avtale blir inngått, skal den næringsdrivende
+	 * innhente forbrukerens uttrykkelige samtykke til enhver betaling utover
+	 * vederlaget for hovedytelsen.»). Retur-handleren leser verdien herfra og
+	 * sender den EKSPLISITT som p_avrund_oppover til DB-RPC-en
+	 * ordre_betalt_hendelse_b, som fanger avrundingen i SAMME transaksjon og
+	 * skriver den til EGEN kolonne `avrunding_til_stiftelse` på ordre og
+	 * betaling (depot/gjeldskonto → stiftelsen, adskilt regnskap §2) — ALDRI
+	 * inn i take_rate/spread (Kortreist-inntekt).
+	 *
+	 * TILBAKEFØRING (§14-R6 + vilkår § 10 — ingen egen refusjonsflyt her):
+	 *  - Vare-refusjon per linje reverserer proporsjonal take-rate/spread;
+	 *    avrundingen reverseres IKKE (den er overført stiftelsen, §14-R6).
+	 *  - Valgt avrunding ved en FEIL tilbakeføres etter henvendelse (vilkår
+	 *    § 10; mfl. § 11 (4) gir forbrukeren rett til tilbakeføring av
+	 *    tilleggsbetaling lagt til grunn uten uttrykkelig samtykke) — utføres
+	 *    som refund-modifikasjon på samme betalingsreferanse i ePayment-API-et
+	 *    (speiles i aggregate.refundedAmount), manuelt i pilot.
+	 */
 	metadata?: Record<string, string> | null;
 	customer?: { phoneNumber: string };
 };

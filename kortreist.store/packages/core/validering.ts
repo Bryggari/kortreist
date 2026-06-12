@@ -23,6 +23,8 @@
 // Juridisk hook (kanon §3 Produkt / §13): rå drikkemelk blokkeres.
 
 import {
+	ANGRERETT_STATUSER,
+	type AngrerettStatus,
 	type JuridiskStatusFelter,
 	juridiskStatus,
 	type Kategori,
@@ -344,4 +346,119 @@ export function opprinnelseMerking(
 	const f = juridiskStatus(p);
 	if (!f.opprinnelsesland) return null;
 	return { opprinnelsesland: f.opprinnelsesland };
+}
+
+// ------------------------------------------------------------------
+// Angrerett per vare (WEB-T35, juridisk funn #12 / notat N1).
+//
+// Rettsgrunnlag (angrerettloven LOV-2014-06-20-27 — lovtekst LEST 2026-06-11
+// fra kanonisk speil av lovdata.no/pro, canonical hash
+// sha256:0259b0ae82438014826a9795bbba907286652f7f31fb0ead090c1f51f92bf245):
+//
+//   § 20 (1): «Forbrukeren har rett til å gå fra avtalen (angrerett) ved å
+//             gi melding til den næringsdrivende før utløpet av angre-
+//             fristen, jf. § 21.»  — hovedregelen.
+//   § 21 (1): «Angrefristen utløper 14 dager fra … den dag forbrukeren får
+//             varen i fysisk besittelse.»  — fristen.
+//   § 22 b:   angreretten gjelder ikke avtaler om «levering av varer som
+//             forringes eller raskt går ut på dato» — ferskvareunntaket.
+//   § 8 (1) k: «dersom avtalen omfattes av unntakene fra angrerett i § 22,
+//             skal det opplyses om dette» — FØR avtaleinngåelse; N1 pkt. 3:
+//             per ordrelinje (konservativ linje, opplys alltid).
+//   § 3:      loven «kan ikke fravikes ved avtale til ulempe for en
+//             forbruker» — ufravikelig.
+//
+// §5-REGELEN (vilkår pkt. 5 + N1 + BESLUTNINGSLISTE funn #12, målt mot de
+// faktiske produktene i Postgres-seeden 2026-06-11):
+//
+//   FERSKVARE-DEFAULT (unntatt, § 22 b — varens ART er at den forringes/
+//   raskt går ut på dato; regjeringens angrerettveileder pkt. 16.3 via N1:
+//   gjelder selv om varen ennå ikke er forringet):
+//     gronnsaker, frukt_baer  (vilkår §5 navngir «grønnsaker, frukt»)
+//     fisk_sjomat, kjott      (ferske animalske varer; vilkår §5: «kjøtt»)
+//     meieri_ost              (vilkår §5: «meieri»)
+//     egg                     (ferskt animalsk produkt med begrenset
+//                              holdbarhet etter sin art)
+//     reddet_mat              (per definisjon «raskt går ut på dato» —
+//                              seedvarene: «kort dato», «gårsdagens»)
+//
+//   ANGRERETT-DEFAULT (14 dager, §§ 20–21 — hovedregelen):
+//     honning, syltetoy_konserves  (lagringsstabile etter sin art; vilkår
+//                                   §5 navngir honning; BESLUTNINGSLISTE:
+//                                   lagringsstabilt KAN ikke unntas, § 3)
+//     bakst_korn, drikke, palegg_spekevarer, urter_krydder
+//       — kategoriene ROMMER BEGGE (seed: «Hvetemel»/«Surdeigsbrød»,
+//         «Solbærsaft»/«Kaldpresset gulrot-ingefær», «Fenalår»/«Leverpostei
+//         fersk», «Timian tørket»/«Basilikum fersk»). Defaulten er hoved-
+//         regelen (angrerett): å GI angrerett der § 22 b kunne vært påberopt
+//         er alltid lovlig (mer enn lovens minimum); å NEKTE angrerett på en
+//         lagringsstabil vare bryter § 3. Den ferske varianten merkes
+//         unntatt via per-produkt-override i juridisk_status (T31-jsonb).
+//
+//   parti.holdbarhet brukes IKKE som avledningsgrunnlag: § 22 b knytter
+//   unntaket til varens art, ikke datostempelet, og seedens holdbarhet er
+//   uniform (samme dato for alle kategorier) — et ærlig avledningsgrunnlag
+//   er kategori + dokumentert override, aldri støy.
+// ------------------------------------------------------------------
+
+/** Kategorier der varens ART utløser § 22 b-unntaket (se regelblokken over). */
+export const FERSKVARE_KATEGORIER: readonly Kategori[] = [
+	"gronnsaker",
+	"frukt_baer",
+	"egg",
+	"fisk_sjomat",
+	"kjott",
+	"meieri_ost",
+	"reddet_mat",
+] as const;
+
+/**
+ * Kanoniske merketekster (§ 8 (1) k-opplysningen) — én kilde for produktside,
+ * kasse, e-postbekreftelse og verify. Ordlyden «Ingen angrerett — ferskvare»
+ * er den vilkår §5 lover at varen er merket med.
+ */
+export const ANGRERETT_ETIKETT: Record<AngrerettStatus, string> = {
+	unntatt_ferskvare: "Ingen angrerett — ferskvare",
+	angrerett_14_dager: "14 dagers angrerett",
+};
+
+/** Kort forklaring til merket (vilkår §5-språket) — vises sammen med
+ *  etiketten, aldri i stedet for den. */
+export const ANGRERETT_FORKLARING: Record<AngrerettStatus, string> = {
+	unntatt_ferskvare:
+		"Varen forringes eller går raskt ut på dato — kjøpet er endelig når du bekrefter bestillingen (angrerettloven § 22 b).",
+	angrerett_14_dager:
+		"Du kan angre uten begrunnelse i 14 dager fra du mottar varen (angrerettloven §§ 20–21).",
+};
+
+/**
+ * Angrerett-status for en vare: per-produkt-override i juridisk_status
+ * (jsonb, T31) vinner når den er en gyldig status; ellers kategori-default
+ * etter §5-regelen over. Deterministisk og total — alle kategorier har en
+ * dokumentert default, ukjent/ugyldig override ignoreres (defaulten er da
+ * den dokumenterbare sannheten, aldri et gjett).
+ */
+export function angrerettStatus(
+	kategori: Kategori,
+	override?: string | null,
+): AngrerettStatus {
+	if (
+		typeof override === "string" &&
+		(ANGRERETT_STATUSER as readonly string[]).includes(override)
+	) {
+		return override as AngrerettStatus;
+	}
+	return FERSKVARE_KATEGORIER.includes(kategori)
+		? "unntatt_ferskvare"
+		: "angrerett_14_dager";
+}
+
+/**
+ * Rad-form (samme lesevei som visningen, jf. validerJuridiskStatus):
+ * override leses ut av produkt.juridisk_status via den typede aksessoren.
+ */
+export function angrerettForProdukt(
+	p: Pick<ProduktRad, "juridisk_status"> & { kategori: Kategori },
+): AngrerettStatus {
+	return angrerettStatus(p.kategori, juridiskStatus(p).angrerett);
 }

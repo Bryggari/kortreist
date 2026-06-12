@@ -93,7 +93,7 @@ export async function sendOrdrebekreftelse(
 		supabase
 			.from("ordrelinje")
 			.select(
-				"id, parti_id, produsent_id, linjetype, mengde, enhetspris, mva_sats, selger_av_rekord",
+				"id, parti_id, produsent_id, linjetype, mengde, enhetspris, mva_sats, selger_av_rekord, angrerett_status",
 			)
 			.eq("ordre_id", ordreId)
 			.order("opprettet", { ascending: true }),
@@ -211,6 +211,15 @@ export async function sendOrdrebekreftelse(
 					: produsent.navn;
 			}
 
+			// WEB-T35: den LOGGEDE statusen fra ordrelinje-raden (0030) — det
+			// kjøperen aksepterte. Ukjent/null (historisk rad) → null, aldri
+			// en re-avledet/gjettet status i bekreftelsen.
+			const angrerett =
+				l.angrerett_status === "unntatt_ferskvare" ||
+				l.angrerett_status === "angrerett_14_dager"
+					? l.angrerett_status
+					: null;
+
 			return {
 				ordrelinjeId: l.id,
 				produktNavn: produkt.produkt_navn,
@@ -221,6 +230,7 @@ export async function sendOrdrebekreftelse(
 				mvaProsent: Math.round(Number(l.mva_sats) * 100),
 				selgerNavn,
 				selgerAvRekord,
+				angrerett,
 			};
 		});
 

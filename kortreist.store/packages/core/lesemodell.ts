@@ -158,6 +158,8 @@ export function tilParti(r: PartiRad): Parti {
 		pris_grunnlag: r.pris_grunnlag ?? 0,
 		hentested: r.hentested ?? "",
 		ordinaer_pris: r.ordinaer_pris,
+		// WEB-T38: avvikstekst-kilden (fkjl. § 15 (2)) følger read-modellen.
+		rescue_story: r.rescue_story,
 		hentested_lat: hentestedPunkt?.lat ?? 0,
 		hentested_lon: hentestedPunkt?.lon ?? 0,
 	};

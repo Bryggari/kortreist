@@ -30,6 +30,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import {
 	hentestederFra,
+	terskelKravFor,
 	tilCheckoutLinjer,
 	utkastFraCheckoutLinjer,
 } from "@/kurv/kurvBeregning";
@@ -41,10 +42,25 @@ import { sammeOpphav } from "../../auth/opphav";
 const StartSkjema = z.object({
 	kurv_id: z.uuid(),
 	leveringsvalg: z.enum(["henting", "levering"]),
+	/** WEB-T39 (mfl. § 11 (4)): frivillig avrunding krever kjøperens AKTIVE
+	 *  opt-in i kassen (RundOppValg, init false). Feltet er PÅKREVD eksplisitt
+	 *  boolean — utelatt felt gir 400, aldri stille rund-opp. Verdien følger
+	 *  betalingen som metadata («1»/«0») og blir p_avrund_oppover i RPC-en. */
 	rund_opp: z.boolean(),
 	hentested: z.string().trim().max(200).optional(),
 	hente_slot: z.string().trim().max(40).optional(),
 	adresse: z.string().trim().max(200).optional(),
+	/** WEB-T38 (fkjl. § 15 (2)): parti-id-er med uttrykkelig akseptert avvik
+	 *  (fra beginOrder-responsen). Kun id-er — avvikssteksten som logges er
+	 *  alltid server-avledet fra DB-radene lest under RLS. */
+	aksepterte_avvik: z.array(z.uuid()).max(200).optional(),
+	/** WEB-T37 (ehandelsloven § 11 d / vilkår § 6): parti-id-er der kjøperen
+	 *  EKSPLISITT har bekreftet mengde over terskelen (fra beginOrder-
+	 *  responsen). Kun id-er — mengde/enhet/varesum som logges er alltid
+	 *  server-avledet fra DB-kurven lest under RLS. */
+	terskel_bekreftede_linjer: z.array(z.uuid()).max(200).optional(),
+	/** WEB-T37: eksplisitt bekreftelse av varesum over total-terskelen. */
+	terskel_total_bekreftet: z.boolean().optional(),
 });
 
 /**
@@ -124,6 +140,102 @@ export async function POST(request: NextRequest) {
 			);
 		}
 
+		// ---------- WEB-T38: uttrykkelig per-vare-aksept av opplyst avvik ----------
+		// fkjl. § 15 (2): avviksklasse-linjer (B/E — avvik avledet av DB-raden
+		// i core) får IKKE starte betaling uten uttrykkelig aksept per vare.
+		// Aksepten persisteres på kurv-raden (eier-RLS) FØR betalingen, slik at
+		// DB-RPC-en (0031) logger den på ordrelinjen i betalingsøyeblikket —
+		// med server-avledet avvikstekst, aldri klient-påstått tekst.
+		const aksepterte = new Set(parsed.data.aksepterte_avvik ?? []);
+		const avviksLinjer = linjer.filter((l) => typeof l.avvik === "string");
+		const manglerAksept = avviksLinjer.filter(
+			(l) => !aksepterte.has(l.parti_id),
+		);
+		if (manglerAksept.length > 0) {
+			return NextResponse.json(
+				{
+					feil: "Bekreft det opplyste avviket for hver merket vare før betaling.",
+					status: "avvik_ikke_akseptert",
+					mangler: manglerAksept.map((l) => ({
+						parti_id: l.parti_id,
+						produkt_navn: l.produkt_navn,
+						avvik: l.avvik,
+					})),
+				},
+				{ status: 409 },
+			);
+		}
+		const avvikAksept =
+			avviksLinjer.length > 0
+				? Object.fromEntries(
+						avviksLinjer.map((l) => [
+							l.parti_id,
+							{
+								akseptert_tid: new Date().toISOString(),
+								avvik: l.avvik as string,
+								kvalitetsklasse: l.kvalitetsklasse ?? null,
+							},
+						]),
+					)
+				: null;
+
+		// ---------- WEB-T37: eksplisitt bekreftelse av uvanlige mengder ----------
+		// ehandelsloven § 11 (1) d / (3) + vilkår § 6: mengde over terskel (per
+		// vare og/eller varesum — core-regelen terskelKravFor på DB-kurvens
+		// linjer) får IKKE starte betaling uten eksplisitt bekreftelse.
+		// Bekreftelsen persisteres på kurv-raden (eier-RLS) FØR betalingen,
+		// slik at DB-RPC-en (0033) logger den på ordren og ordrelinjene i
+		// betalingsøyeblikket — med server-avledet mengde/enhet/varesum og
+		// tidsstempel, aldri klient-påståtte tall. Under terskel kreves
+		// ingenting, og kolonnen nullstilles (ingen gammel bekreftelse henger
+		// igjen når kurven ikke lenger er over terskel).
+		const terskelKrav = terskelKravFor(
+			linjer,
+			utkastFraCheckoutLinjer(linjer, input.leveringsvalg).sum_varer_inkl_mva,
+		);
+		const bekreftedeLinjer = new Set(input.terskel_bekreftede_linjer ?? []);
+		const manglerTerskelLinjer = terskelKrav.linjer.filter(
+			(t) => !bekreftedeLinjer.has(t.parti_id),
+		);
+		const manglerTerskelTotal =
+			terskelKrav.total !== null && input.terskel_total_bekreftet !== true;
+		if (manglerTerskelLinjer.length > 0 || manglerTerskelTotal) {
+			return NextResponse.json(
+				{
+					feil: "Bekreft de uvanlig store mengdene før betaling.",
+					status: "terskel_ikke_bekreftet",
+					mangler: {
+						linjer: manglerTerskelLinjer,
+						total: manglerTerskelTotal ? terskelKrav.total : null,
+					},
+				},
+				{ status: 409 },
+			);
+		}
+		const terskelBekreftetTid = new Date().toISOString();
+		const terskelBekreftelse =
+			terskelKrav.linjer.length > 0 || terskelKrav.total !== null
+				? {
+						linjer: Object.fromEntries(
+							terskelKrav.linjer.map((t) => [
+								t.parti_id,
+								{
+									bekreftet_tid: terskelBekreftetTid,
+									mengde: t.mengde,
+									enhet: t.enhet,
+									produkt_navn: t.produkt_navn,
+								},
+							]),
+						),
+						total: terskelKrav.total
+							? {
+									bekreftet_tid: terskelBekreftetTid,
+									varesum_inkl_mva: terskelKrav.total.varesum_inkl_mva,
+								}
+							: null,
+					}
+				: null;
+
 		// ---------- hente-/leveringsvalg valideres mot server-sannheten ----------
 		let hentepunkt: string | null = null;
 		let adresse: string | null = null;
@@ -193,12 +305,18 @@ export async function POST(request: NextRequest) {
 		}
 
 		// ---------- persistér valgene på kurv-raden (RLS: kun egen kurv) ----------
+		// avvik_aksept (T38): aksept-tilstanden RPC-en logger på ordrelinjen
+		// ved betaling — null nullstiller ev. tidligere aksept når kurven ikke
+		// lenger har avviksvarer. terskel_bekreftelse (T37, 0033): samme
+		// mønster — RPC-en kopierer den til ordre/ordrelinje ved betaling.
 		const kurvOppdatering = await supabase
 			.from("kurv")
 			.update({
 				leveringsvalg: input.leveringsvalg,
 				hentepunkt,
 				adresse,
+				avvik_aksept: avvikAksept,
+				terskel_bekreftelse: terskelBekreftelse,
 			})
 			.eq("id", kurv.kurvId);
 		if (kurvOppdatering.error) {

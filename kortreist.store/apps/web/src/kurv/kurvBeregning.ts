@@ -7,6 +7,9 @@ export {
 	type CheckoutLinje,
 	type Hentested,
 	hentestederFra,
+	type TerskelKrav,
+	type TerskelLinjeKrav,
+	terskelKravFor,
 	tilCheckoutLinjer,
 	utkastFraCheckoutLinjer,
 } from "@kortreist/core/ordre";

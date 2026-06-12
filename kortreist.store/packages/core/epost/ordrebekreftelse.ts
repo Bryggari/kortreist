@@ -45,12 +45,16 @@
 //   § 18 (2) om § 22 n-samtykke: ikke relevant — intet digitalt innhold.
 //   § 8 (3): meldingen er på norsk.
 //
-// T35-KOBLINGSPUNKT: angrerettAvsnitt() er en ren funksjon over
-// ordrelinjene. Per-linje angrerett-status (WEB-T35) finnes IKKE i
-// datamodellen ennå — funksjonen returnerer i dag en generisk, korrekt
-// tekst (vilkår pkt. 5-regelen). Når T35 lander: utvid AngrerettLinje med
-// per-linje-status og la funksjonen liste status per vare — signaturen og
-// koblingspunktet ligger klart her.
+// T35-KOBLINGSPUNKT (innfridd av WEB-T35): AngrerettLinje bærer nå per-linje
+// angrerett-status fra ordrelinje.angrerett_status (0030 — verdien DB-RPC-en
+// logget da kjøpet ble gjennomført, dvs. det kjøperen aksepterte), og
+// angrerettAvsnitt() lister status per vare FØR de generelle avsnittene.
+// Signaturen og meldingsstrukturen er uendret, slik T43 la opp til.
+// null-status (historiske ordrer fra før 0030) viser ingen per-vare-linje
+// for den varen — aldri en gjettet status.
+
+import type { AngrerettStatus } from "../domene";
+import { ANGRERETT_ETIKETT } from "../validering";
 
 export const KORTREIST_KONTAKT_EPOST = "hei@kortreist.store";
 export const KORTREIST_VILKAR_URL = "https://kortreist.store/vilkar";
@@ -72,6 +76,10 @@ export type OrdrebekreftelseVare = {
 	 *  «Kortreist». */
 	selgerNavn: string;
 	selgerAvRekord: "produsent" | "kortreist";
+	/** WEB-T35: logget angrerett-status fra ordrelinje.angrerett_status
+	 *  (0030) — det kjøperen aksepterte (angrl. § 8 (1) k jf. § 18 (2)).
+	 *  null = historisk ordre fra før statusen ble logget. */
+	angrerett: AngrerettStatus | null;
 };
 
 export type OrdrebekreftelseData = {
@@ -95,10 +103,12 @@ export type OrdrebekreftelseData = {
 	adresse: string | null;
 };
 
-/** Input til angrerett-funksjonen — T35 utvider denne med per-linje-status. */
+/** Input til angrerett-funksjonen — per-linje-status fra ordrelinje-raden
+ *  (WEB-T35: ordrelinje.angrerett_status, 0030). */
 export type AngrerettLinje = {
 	ordrelinjeId: string;
 	produktNavn: string;
+	angrerett: AngrerettStatus | null;
 };
 
 // ------------------------------------------------------------------
@@ -163,27 +173,36 @@ function escapeHtml(verdi: string): string {
 /**
  * Angrerett-avsnittene som ren funksjon over ordrelinjene.
  *
- * I DAG (før WEB-T35): datamodellen har ingen per-linje angrerett-status —
- * avsnittene er generiske, men rettslig korrekte for sortimentet
- * (vilkår pkt. 5: ferskvarer unntatt etter angrl. § 22 b; varer med lang
- * holdbarhet har 14 dagers angrerett etter §§ 20–21; returkostnad etter
- * § 25 annet ledd; merking «Ingen angrerett — ferskvare» skjer på varen
- * FØR kjøp, jf. § 8 k).
+ * WEB-T35: status per vare listes FØRST — verdien er den DB-RPC-en (0030)
+ * logget på ordrelinjen i betalingsøyeblikket, dvs. det kjøperen aksepterte
+ * (angrl. § 8 (1) k jf. § 18 (2); merketekstene er ANGRERETT_ETIKETT —
+ * samme kilde som produktside og kasse). Linjer med null-status (historiske
+ * ordrer fra før 0030) listes ikke — aldri en gjettet status.
  *
- * NÅR T35 LANDER: utvid AngrerettLinje med per-linje-status og erstatt den
- * generiske teksten med status per vare — kallere og meldingsstruktur er
- * uendret (samme funksjonssignatur).
+ * De generelle avsnittene består (rettslig korrekte for sortimentet,
+ * vilkår pkt. 5: ferskvarer unntatt etter angrl. § 22 b; varer med lang
+ * holdbarhet har 14 dagers angrerett etter §§ 20–21; returkostnad etter
+ * § 25 annet ledd) — kallere og meldingsstruktur er uendret (T43).
  */
 export function angrerettAvsnitt(linjer: AngrerettLinje[]): string[] {
+	if (linjer.some((l) => !l.ordrelinjeId || !l.produktNavn)) {
+		throw new Error("angrerettAvsnitt: ordrelinje uten id/produktnavn");
+	}
+	const perVare = linjer.flatMap((l) =>
+		l.angrerett
+			? [`— ${l.produktNavn}: ${ANGRERETT_ETIKETT[l.angrerett]}`]
+			: [],
+	);
 	const avsnitt = [
 		"Ferske matvarer er unntatt angrerett (angrerettloven § 22 bokstav b — varer som forringes eller raskt går ut på dato). Var varen merket «Ingen angrerett — ferskvare» da du bestilte, er kjøpet endelig.",
 		"Varer med lang holdbarhet (for eksempel honning, mel, hermetikk) har vanlig angrerett: 14 dager fra du mottok varen, uten begrunnelse (angrerettloven §§ 20 og 21). Returkostnaden bærer du selv (§ 25).",
 		`Vil du bruke angreretten, gi oss utvetydig melding før fristen løper ut — bruk gjerne angreskjemaet nedenfor — til ${KORTREIST_KONTAKT_EPOST}. Angrerett og reklamasjon er to forskjellige ting: en feilvare kan alltid reklameres (se «Reklamasjon»).`,
 	];
-	// Per-linje-status (T35) kobles på her når den finnes i datamodellen.
-	// `linjer` valideres allerede nå slik at koblingen er reell, ikke pynt:
-	if (linjer.some((l) => !l.ordrelinjeId || !l.produktNavn)) {
-		throw new Error("angrerettAvsnitt: ordrelinje uten id/produktnavn");
+	if (perVare.length > 0) {
+		avsnitt.unshift(
+			"Angrerett per vare i denne ordren (statusen var merket på varen da du bestilte):",
+			...perVare,
+		);
 	}
 	return avsnitt;
 }
@@ -278,6 +297,7 @@ export function byggOrdrebekreftelse(
 		data.varer.map((v) => ({
 			ordrelinjeId: v.ordrelinjeId,
 			produktNavn: v.produktNavn,
+			angrerett: v.angrerett,
 		})),
 	);
 	const angreskjema = angreskjemaLinjer();

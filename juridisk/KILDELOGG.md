@@ -74,3 +74,16 @@ Alle hentet og lest i fulltekst 2026-06-10 (der annet ikke er merket). Sidedato 
 | Supabase: DPA (PDF 250314, inkl. subprosessorliste Schedule 3) + regioner + Auth-arkitektur | https://supabase.com/legal/dpa · https://supabase.com/downloads/docs/Supabase+DPA+250314.pdf · https://supabase.com/docs/guides/platform/regions · https://supabase.com/docs/guides/auth/architecture | PV §4 |
 | Vipps MobilePay: personvernerklæring (selvstendig behandlingsansvarlig; deler transaksjonsdata m/ brukersted) + Merchant Terms | https://vipps.no/personvern-og-vilkar/personvern · https://vippsmobilepay.com/en-NO/terms-and-conditions | PV §4; VK §9 |
 | Vercel: DPA (17.03.2026; Delaware-selskap; SCC + DPF; default-region USA, EU-pinning mulig) + region-dok | https://vercel.com/legal/dpa · https://vercel.com/docs/regions · https://vercel.com/docs/functions/configuring-functions/region | PV §4; BL (hosting) |
+
+## Tillegg WEB-T44 (cookie-klassifisering kr_region) — lest 2026-06-11
+
+Re-verifisering av §7-kildene før klassifiseringen av nedslagsfelt-cookien `kr_region` (BESLUTNINGSLISTE #10; klassifisering med ordlydssitater i `kortreist.store/apps/web/src/lib/region-cookie.ts`; runtime-bevis `kortreist.store/scripts/verify-WEB-T44.js`):
+
+| Kilde | URL / ID | Brukt i |
+|---|---|---|
+| Ekomloven § 3-15 — ordlyd re-lest fra hash-verifisert speil (canonical.md, «Samtykke skal oppfylle kravene til samtykke i personvernforordningen»; unntak b «strengt nødvendig … etter … uttrykkelige forespørsel») | NL_lov_2024-12-13-76 (hash i tabellen over, verifisert 2026-06-10) | PV §7; BL #10; region-cookie.ts |
+| Lovdata (åpen versjon): Ekomloven kap. 3 — kryssjekk av speil-ordlyden for § 3-15, identisk | https://lovdata.no/nav/lov/2024-12-13-76/kap3 | PV §7; BL #10 |
+| Datatilsynet: Bruk av informasjonskapsler og andre sporingsteknologier (sist endret 03.04.2025) — re-lest 2026-06-11: samtykke = GDPR-krav (frivillig, spesifikt, informert, utvetydig, aktiv handling, dokumenterbart, like lett å trekke); 10 krav til samtykkeløsninger (bl.a. ingen forhåndsavkryssing, ikke betinget tilgang, enkel tilbaketrekking) | https://www.datatilsynet.no/personvern-pa-ulike-omrader/internett-og-apper/bruk-av-informasjonskapsler-og-andre-sporingsteknologier/ | PV §7; BL #10; region-cookie.ts |
+| Datatilsynet: «Nye cookie-regler fra 1. januar» (publisert 20.12.2024, endret 17.01.2025) — unntak 2 «gjelder bare der bruk av informasjonskapselen er en forutsetning for å kunne levere tjenesten»; unntak 1 retter seg mot ekomtilbydere | https://www.datatilsynet.no/aktuelt/aktuelle-nyheter-2024/nye-cookie-regler-fra-1.-januar/ | PV §7; BL #10; region-cookie.ts |
+
+Konklusjon (WEB-T44): `kr_region` (funksjonell preferansekapsel) er ikke entydig dekket av unntaket i § 3-15 andre ledd b — katalogen leverer uten valgt sted, så kapselen er ingen «forutsetning». Behandles som samtykkepliktig; samtykket innhentes ved informert, aktiv innsending av stedvalg-skjemaet på /velg-sted (informasjon om hva/formål/hvem/levetid/trekking før knappen), trekkes like lett med «Fjern stedsvalg». Ingen banner: ingen øvrige samtykkepliktige kapsler (jf. veilederens banner-råd, tabellrad over).

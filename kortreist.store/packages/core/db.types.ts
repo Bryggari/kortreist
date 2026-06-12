@@ -334,6 +334,7 @@ export type Database = {
       kurv: {
         Row: {
           adresse: string | null
+          avvik_aksept: Json | null
           forbruker_id: string
           hentepunkt: string | null
           id: string
@@ -341,10 +342,12 @@ export type Database = {
           linjer: Json
           opprettet: string
           status: string
+          terskel_bekreftelse: Json | null
           voucher_id: string | null
         }
         Insert: {
           adresse?: string | null
+          avvik_aksept?: Json | null
           forbruker_id: string
           hentepunkt?: string | null
           id?: string
@@ -352,10 +355,12 @@ export type Database = {
           linjer?: Json
           opprettet?: string
           status?: string
+          terskel_bekreftelse?: Json | null
           voucher_id?: string | null
         }
         Update: {
           adresse?: string | null
+          avvik_aksept?: Json | null
           forbruker_id?: string
           hentepunkt?: string | null
           id?: string
@@ -363,6 +368,7 @@ export type Database = {
           linjer?: Json
           opprettet?: string
           status?: string
+          terskel_bekreftelse?: Json | null
           voucher_id?: string | null
         }
         Relationships: [
@@ -513,6 +519,7 @@ export type Database = {
           opprettet: string
           rute_id: string | null
           status: string
+          terskel_bekreftelse: Json | null
           type: string
           voucher_rabatt: number
         }
@@ -526,6 +533,7 @@ export type Database = {
           opprettet?: string
           rute_id?: string | null
           status?: string
+          terskel_bekreftelse?: Json | null
           type: string
           voucher_rabatt?: number
         }
@@ -539,6 +547,7 @@ export type Database = {
           opprettet?: string
           rute_id?: string | null
           status?: string
+          terskel_bekreftelse?: Json | null
           type?: string
           voucher_rabatt?: number
         }
@@ -561,6 +570,8 @@ export type Database = {
       }
       ordrelinje: {
         Row: {
+          angrerett_status: string | null
+          avvik_akseptert: Json | null
           enhetspris: number
           id: string
           linjetype: string
@@ -574,8 +585,11 @@ export type Database = {
           selger_av_rekord: string
           spread_belop: number | null
           take_rate_belop: number | null
+          terskel_bekreftet: Json | null
         }
         Insert: {
+          angrerett_status?: string | null
+          avvik_akseptert?: Json | null
           enhetspris: number
           id?: string
           linjetype: string
@@ -589,8 +603,11 @@ export type Database = {
           selger_av_rekord: string
           spread_belop?: number | null
           take_rate_belop?: number | null
+          terskel_bekreftet?: Json | null
         }
         Update: {
+          angrerett_status?: string | null
+          avvik_akseptert?: Json | null
           enhetspris?: number
           id?: string
           linjetype?: string
@@ -604,6 +621,7 @@ export type Database = {
           selger_av_rekord?: string
           spread_belop?: number | null
           take_rate_belop?: number | null
+          terskel_bekreftet?: Json | null
         }
         Relationships: [
           {
@@ -1130,7 +1148,7 @@ export type Database = {
           },
         ]
       }
-      unntakskø: {
+      unntaksko: {
         Row: {
           aktor_id: string | null
           avstemt_av: string | null
@@ -1175,35 +1193,35 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "unntakskø_aktor_id_fkey"
+            foreignKeyName: "unntaksko_aktor_id_fkey"
             columns: ["aktor_id"]
             isOneToOne: false
             referencedRelation: "bruker"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "unntakskø_avstemt_av_fkey"
+            foreignKeyName: "unntaksko_avstemt_av_fkey"
             columns: ["avstemt_av"]
             isOneToOne: false
             referencedRelation: "bruker"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "unntakskø_ordre_id_fkey"
+            foreignKeyName: "unntaksko_ordre_id_fkey"
             columns: ["ordre_id"]
             isOneToOne: false
             referencedRelation: "ordre"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "unntakskø_parti_id_fkey"
+            foreignKeyName: "unntaksko_parti_id_fkey"
             columns: ["parti_id"]
             isOneToOne: false
             referencedRelation: "parti"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "unntakskø_rute_id_fkey"
+            foreignKeyName: "unntaksko_rute_id_fkey"
             columns: ["rute_id"]
             isOneToOne: false
             referencedRelation: "rute"
@@ -1477,6 +1495,10 @@ export type Database = {
             }
             Returns: string
           }
+      angrerett_status_for_produkt: {
+        Args: { p_juridisk_status: Json; p_kategori: string }
+        Returns: string
+      }
       anonymiser_sporingspost_aktor: {
         Args: { p_bruker_id: string }
         Returns: Json
