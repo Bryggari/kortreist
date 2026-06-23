@@ -1,0 +1,149 @@
+/* ============================================================
+   Kortreist — design-tokens (styles.css)
+   Eneste kilde: packages/core/theme.ts (kanon §16), generert til
+   apps/web/src/app/globals.css av packages/core/web/tokens-css.ts.
+   Denne fila er en tro kopi av den genererte token-blokken, tilpasset
+   frittstående bruk: next/font-indireksjonen (--font-inter / --font-garamond)
+   er byttet til direkte familienavn + Google Fonts @import, fordi next/font
+   ikke finnes utenfor Next.js.
+   IKKE rediger for hånd i appen — regenerer der med:
+   node packages/core/web/tokens-css.ts --skriv
+   ============================================================ */
+
+@import url("https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap");
+
+:root {
+	/* — farge (theme.color), kanoniske tokens — */
+	--color-canvas: #faf7f0; /* varm off-white bunn */
+	--color-surface: #ffffff;
+	--color-subtle: #f1ece1;
+	--color-border: #e3dccc;
+	--color-border-strong: #d6cdba;
+	--color-text-primary: #1e2a22;
+	--color-text-secondary: #5b635a;
+	--color-text-tertiary: #646960; /* WCAG 1.4.3-tunet (≥4,6:1) */
+	--color-primary: #2f5d3a; /* dyp grønn — primær */
+	--color-primary-pressed: #264c30;
+	--color-on-primary: #ffffff;
+	--color-accent: #c2742d; /* terrakotta — proveny/historie */
+	--color-accent-pressed: #9a5212; /* WCAG 1.4.3-tunet (≥4,8:1) */
+	--color-success: #3b6d11;
+	--color-warning: #b8862f;
+	--color-error: #b23a2e; /* statisk tillatt; blink forbudt (WCAG 2.3.1) */
+	--color-info: #2f5d3a;
+	--color-rating-star: #c2742d;
+	--color-badge-klasse2-bg: #eaefe0;
+	--color-badge-klasse2-text: #3b5520;
+	--color-verifisert-bg: #e6efe8;
+	--color-verifisert-text: #234c32;
+	--color-overlay: rgba(20, 28, 24, 0.45);
+	/* — alias-utilities (etablert web-vokabular) → kanoniske tokens — */
+	--color-ink: var(--color-text-primary);
+	--color-ink-2: var(--color-text-secondary);
+	--color-ink-3: var(--color-text-tertiary);
+	--color-star: var(--color-rating-star);
+	--color-klasse2-bg: var(--color-badge-klasse2-bg);
+	--color-klasse2-text: var(--color-badge-klasse2-text);
+
+	/* — eksterne brandfarger (theme.ekstern) — IKKE semantisk palett — */
+	--ekstern-vipps: #ff5b24; /* Vipps-merkevarefarge (betalingsknapp) */
+
+	/* — typografi (theme.font) — */
+	--font-sans: "Inter", ui-sans-serif, system-ui, sans-serif; /* UI + data */
+	--font-serif:
+		"EB Garamond", ui-serif, Georgia, serif; /* overskrift + historie */
+	--text-display: 34px;
+	--text-h1: 26px;
+	--text-h2: 20px;
+	--text-h3: 17px;
+	--text-body: 16px;
+	--text-small: 13px;
+	--text-micro: 12px;
+	--text-min: 12px; /* font-gulv — aldri under (lint HARD-FEIL) */
+	--font-weight-regular: 400;
+	--font-weight-medium: 500;
+	--font-weight-semibold: 600;
+	--leading-tight: 1.2;
+	--leading-normal: 1.5;
+	--leading-relaxed: 1.6;
+
+	/* — spacing 8pt-rutenett (theme.space) — */
+	--space-0: 0px;
+	--space-1: 4px;
+	--space-2: 8px;
+	--space-3: 12px;
+	--space-4: 16px;
+	--space-5: 24px;
+	--space-6: 32px;
+	--space-7: 48px;
+
+	/* — radius (theme.radius) — */
+	--radius-sm: 8px;
+	--radius-md: 12px;
+	--radius-lg: 16px;
+	--radius-pill: 999px;
+
+	/* — elevasjon (theme.elevation → box-shadow) — premium, ikke flatt — */
+	--shadow-none: none;
+	--shadow-sm: 0 2px 6px rgba(30, 42, 34, 0.06);
+	--shadow-md: 0 6px 16px rgba(30, 42, 34, 0.1);
+
+	/* — motion (theme.motion) — ALL varighet multipliseres med --motion-scalar — */
+	--motion-scalar: 1;
+	--dur-instant: calc(0ms * var(--motion-scalar));
+	--dur-fast: calc(150ms * var(--motion-scalar));
+	--dur-enter: calc(225ms * var(--motion-scalar));
+	--dur-exit: calc(195ms * var(--motion-scalar));
+	--dur-standard: calc(300ms * var(--motion-scalar));
+	--dur-fullscreen: calc(375ms * var(--motion-scalar));
+	--dur-max: calc(400ms * var(--motion-scalar));
+	--ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+	--ease-decelerate: cubic-bezier(0, 0, 0.2, 1); /* entering */
+	--ease-accelerate: cubic-bezier(0.4, 0, 1, 1); /* exiting */
+	--ease-sharp: cubic-bezier(0.4, 0, 0.6, 1);
+
+	/* — interaksjon (theme.touchTargetMin) — */
+	--touch-target-min: 44px;
+}
+
+/* prefers-reduced-motion (kanon §4/§7, WCAG): skalar 0 → all token-styrt
+   varighet kollapser til 0ms. */
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--motion-scalar: 0;
+	}
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.001ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.001ms !important;
+		scroll-behavior: auto !important;
+	}
+}
+
+/* —— basestil — kun token-referanser —— */
+body {
+	background: var(--color-canvas);
+	color: var(--color-text-primary);
+	font-family: var(--font-sans);
+	font-size: var(--text-body);
+	line-height: var(--leading-normal);
+	-webkit-font-smoothing: antialiased;
+	text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+.serif {
+	font-family: var(--font-serif);
+	letter-spacing: -0.01em;
+}
+
+/* Synlig fokus-ring (WCAG 2.4.7). */
+:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+	border-radius: 4px;
+}

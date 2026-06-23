@@ -1,0 +1,102 @@
+<!-- @dsCard group="Fundament" -->
+<!doctype html>
+<html lang="nb">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Kortreist — Avstand og radius</title>
+		<style>
+			:root {
+				--color-canvas: #faf7f0;
+				--color-surface: #ffffff;
+				--color-border: #e3dccc;
+				--color-text-primary: #1e2a22;
+				--color-text-secondary: #5b635a;
+				--color-primary: #2f5d3a;
+				--color-accent: #c2742d;
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				background: var(--color-canvas);
+				color: var(--color-text-primary);
+				font-family: "Inter", system-ui, sans-serif;
+				padding: 32px;
+			}
+			h1 {
+				font-family: "EB Garamond", Georgia, serif;
+				font-size: 26px;
+				margin: 0 0 4px;
+			}
+			.sub {
+				color: var(--color-text-secondary);
+				font-size: 13px;
+				margin: 0 0 24px;
+			}
+			h2 {
+				font-size: 12px;
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+				color: var(--color-text-secondary);
+				margin: 24px 0 10px;
+			}
+			.row {
+				display: flex;
+				align-items: center;
+				gap: 14px;
+				padding: 5px 0;
+			}
+			.tag {
+				flex: 0 0 120px;
+				font-size: 12px;
+				color: var(--color-text-secondary);
+				font-variant-numeric: tabular-nums;
+			}
+			.bar {
+				height: 16px;
+				background: var(--color-primary);
+				border-radius: 3px;
+			}
+			.radii {
+				display: flex;
+				gap: 16px;
+				flex-wrap: wrap;
+			}
+			.rbox {
+				width: 96px;
+				height: 96px;
+				background: var(--color-surface);
+				border: 1px solid var(--color-border);
+				display: flex;
+				align-items: flex-end;
+				justify-content: center;
+				padding-bottom: 8px;
+				font-size: 12px;
+				color: var(--color-text-secondary);
+			}
+		</style>
+	</head>
+	<body>
+		<h1>Avstand og radius</h1>
+		<p class="sub">8pt-rutenett (4–48) · radius sm 8 / md 12 / lg 16 / pill</p>
+
+		<h2>Spacing — 8pt</h2>
+		<div class="row"><span class="tag">space-1 · 4</span><div class="bar" style="width:4px"></div></div>
+		<div class="row"><span class="tag">space-2 · 8</span><div class="bar" style="width:8px"></div></div>
+		<div class="row"><span class="tag">space-3 · 12</span><div class="bar" style="width:12px"></div></div>
+		<div class="row"><span class="tag">space-4 · 16</span><div class="bar" style="width:16px"></div></div>
+		<div class="row"><span class="tag">space-5 · 24</span><div class="bar" style="width:24px"></div></div>
+		<div class="row"><span class="tag">space-6 · 32</span><div class="bar" style="width:32px"></div></div>
+		<div class="row"><span class="tag">space-7 · 48</span><div class="bar" style="width:48px"></div></div>
+
+		<h2>Radius</h2>
+		<div class="radii">
+			<div class="rbox" style="border-radius:8px">sm · 8</div>
+			<div class="rbox" style="border-radius:12px">md · 12</div>
+			<div class="rbox" style="border-radius:16px">lg · 16</div>
+			<div class="rbox" style="border-radius:999px">pill</div>
+		</div>
+	</body>
+</html>

@@ -1,0 +1,103 @@
+<!-- @dsCard group="Fundament" -->
+<!doctype html>
+<html lang="nb">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Kortreist — Typografi</title>
+		<style>
+			@import url("https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap");
+			:root {
+				--color-canvas: #faf7f0;
+				--color-surface: #ffffff;
+				--color-border: #e3dccc;
+				--color-text-primary: #1e2a22;
+				--color-text-secondary: #5b635a;
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				background: var(--color-canvas);
+				color: var(--color-text-primary);
+				font-family: "Inter", system-ui, sans-serif;
+				padding: 32px;
+			}
+			h1 {
+				font-family: "EB Garamond", Georgia, serif;
+				font-size: 26px;
+				margin: 0 0 4px;
+			}
+			.sub {
+				color: var(--color-text-secondary);
+				font-size: 13px;
+				margin: 0 0 24px;
+			}
+			.row {
+				display: flex;
+				align-items: baseline;
+				gap: 16px;
+				padding: 12px 0;
+				border-top: 1px solid var(--color-border);
+			}
+			.tag {
+				flex: 0 0 132px;
+				font-size: 12px;
+				color: var(--color-text-secondary);
+				font-variant-numeric: tabular-nums;
+			}
+			.serif {
+				font-family: "EB Garamond", Georgia, serif;
+			}
+			.sans {
+				font-family: "Inter", system-ui, sans-serif;
+			}
+			.cols {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				gap: 40px;
+				margin-top: 8px;
+			}
+			h2 {
+				font-size: 12px;
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+				color: var(--color-text-secondary);
+				margin: 0 0 4px;
+			}
+			.w {
+				display: inline-block;
+				margin-right: 20px;
+			}
+		</style>
+	</head>
+	<body>
+		<h1>Typografi</h1>
+		<p class="sub">Serif (EB Garamond) til overskrift + proveny-historie · Sans (Inter) til UI/data · gulv 12px</p>
+
+		<div class="cols">
+			<div>
+				<h2>Serif — EB Garamond</h2>
+				<div class="row"><span class="tag">display · 34</span><span class="serif" style="font-size:34px">Kortreist</span></div>
+				<div class="row"><span class="tag">h1 · 26</span><span class="serif" style="font-size:26px">Rett fra gården</span></div>
+				<div class="row"><span class="tag">h2 · 20</span><span class="serif" style="font-size:20px">Proveny-historie</span></div>
+				<div class="row"><span class="tag">h3 · 17</span><span class="serif" style="font-size:17px">Økologiske egg</span></div>
+			</div>
+			<div>
+				<h2>Sans — Inter</h2>
+				<div class="row"><span class="tag">body · 16</span><span class="sans" style="font-size:16px">Huseby Gård · Vestby</span></div>
+				<div class="row"><span class="tag">small · 13</span><span class="sans" style="font-size:13px">Inkl. mva · jamførpris</span></div>
+				<div class="row"><span class="tag">micro · 12</span><span class="sans" style="font-size:12px">Verifisert kjøper</span></div>
+				<div class="row">
+					<span class="tag">vekt</span>
+					<span class="sans">
+						<span class="w" style="font-weight:400">400 regular</span>
+						<span class="w" style="font-weight:500">500 medium</span>
+						<span class="w" style="font-weight:600">600 semibold</span>
+					</span>
+				</div>
+			</div>
+		</div>
+	</body>
+</html>

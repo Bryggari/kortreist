@@ -1,0 +1,119 @@
+<!-- @dsCard group="Fundament" -->
+<!doctype html>
+<html lang="nb">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Kortreist — Farger</title>
+		<style>
+			@import url("https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap");
+			:root {
+				--color-canvas: #faf7f0;
+				--color-surface: #ffffff;
+				--color-subtle: #f1ece1;
+				--color-border: #e3dccc;
+				--color-text-primary: #1e2a22;
+				--color-text-secondary: #5b635a;
+				--color-primary: #2f5d3a;
+				--color-accent: #c2742d;
+				--color-success: #3b6d11;
+				--color-warning: #b8862f;
+				--color-error: #b23a2e;
+				--color-badge-klasse2-bg: #eaefe0;
+				--color-badge-klasse2-text: #3b5520;
+				--color-verifisert-bg: #e6efe8;
+				--color-verifisert-text: #234c32;
+				--ekstern-vipps: #ff5b24;
+				--radius-md: 12px;
+				--radius-lg: 16px;
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				background: var(--color-canvas);
+				color: var(--color-text-primary);
+				font-family: "Inter", system-ui, sans-serif;
+				padding: 32px;
+			}
+			h1 {
+				font-family: "EB Garamond", Georgia, serif;
+				font-size: 26px;
+				margin: 0 0 4px;
+			}
+			.sub {
+				color: var(--color-text-secondary);
+				font-size: 13px;
+				margin: 0 0 24px;
+			}
+			h2 {
+				font-size: 12px;
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+				color: var(--color-text-secondary);
+				margin: 24px 0 10px;
+			}
+			.grid {
+				display: grid;
+				grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+				gap: 12px;
+			}
+			.sw {
+				background: var(--color-surface);
+				border: 1px solid var(--color-border);
+				border-radius: var(--radius-md);
+				overflow: hidden;
+			}
+			.chip {
+				height: 64px;
+			}
+			.meta {
+				padding: 8px 10px;
+			}
+			.name {
+				font-size: 13px;
+				font-weight: 600;
+			}
+			.hex {
+				font-size: 12px;
+				color: var(--color-text-secondary);
+				font-variant-numeric: tabular-nums;
+			}
+		</style>
+	</head>
+	<body>
+		<h1>Farger</h1>
+		<p class="sub">Eneste kilde: <code>packages/core/theme.ts</code> · WCAG 2.1 AA-tunet</p>
+
+		<h2>Merkevare og flate</h2>
+		<div class="grid">
+			<div class="sw"><div class="chip" style="background:#faf7f0"></div><div class="meta"><div class="name">canvas</div><div class="hex">#FAF7F0</div></div></div>
+			<div class="sw"><div class="chip" style="background:#ffffff"></div><div class="meta"><div class="name">surface</div><div class="hex">#FFFFFF</div></div></div>
+			<div class="sw"><div class="chip" style="background:#f1ece1"></div><div class="meta"><div class="name">subtle</div><div class="hex">#F1ECE1</div></div></div>
+			<div class="sw"><div class="chip" style="background:#2f5d3a"></div><div class="meta"><div class="name">primary</div><div class="hex">#2F5D3A</div></div></div>
+			<div class="sw"><div class="chip" style="background:#c2742d"></div><div class="meta"><div class="name">accent</div><div class="hex">#C2742D</div></div></div>
+		</div>
+
+		<h2>Tekst</h2>
+		<div class="grid">
+			<div class="sw"><div class="chip" style="background:#1e2a22"></div><div class="meta"><div class="name">text-primary</div><div class="hex">#1E2A22</div></div></div>
+			<div class="sw"><div class="chip" style="background:#5b635a"></div><div class="meta"><div class="name">text-secondary</div><div class="hex">#5B635A</div></div></div>
+			<div class="sw"><div class="chip" style="background:#646960"></div><div class="meta"><div class="name">text-tertiary</div><div class="hex">#646960</div></div></div>
+		</div>
+
+		<h2>Status</h2>
+		<div class="grid">
+			<div class="sw"><div class="chip" style="background:#3b6d11"></div><div class="meta"><div class="name">success</div><div class="hex">#3B6D11</div></div></div>
+			<div class="sw"><div class="chip" style="background:#b8862f"></div><div class="meta"><div class="name">warning</div><div class="hex">#B8862F</div></div></div>
+			<div class="sw"><div class="chip" style="background:#b23a2e"></div><div class="meta"><div class="name">error</div><div class="hex">#B23A2E</div></div></div>
+		</div>
+
+		<h2>Merker og ekstern</h2>
+		<div class="grid">
+			<div class="sw"><div class="chip" style="background:#eaefe0"></div><div class="meta"><div class="name">badge-klasse2</div><div class="hex">#EAEFE0 / #3B5520</div></div></div>
+			<div class="sw"><div class="chip" style="background:#e6efe8"></div><div class="meta"><div class="name">verifisert</div><div class="hex">#E6EFE8 / #234C32</div></div></div>
+			<div class="sw"><div class="chip" style="background:#ff5b24"></div><div class="meta"><div class="name">vipps (ekstern)</div><div class="hex">#FF5B24</div></div></div>
+		</div>
+	</body>
+</html>

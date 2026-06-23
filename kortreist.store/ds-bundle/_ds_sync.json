@@ -1,0 +1,16 @@
+{
+  "shape": "tokens",
+  "generatedBy": "design-sync off-script (tokens+conventions)",
+  "source": "packages/core/theme.ts (kanon §16)",
+  "fileCount": 8,
+  "sourceHashes": {
+    "README.md": "22217963e12b",
+    "components/foundations/Avstand-og-radius/Avstand-og-radius.html": "bf05b5882df7",
+    "components/foundations/Dybde-og-bevegelse/Dybde-og-bevegelse.html": "0b65d8da5cbf",
+    "components/foundations/Farger/Farger.html": "22f64e9571b7",
+    "components/foundations/Typografi/Typografi.html": "e0859a7a3aa4",
+    "guidelines/design-system.md": "465f35b0eb81",
+    "styles.css": "418759315b04",
+    "tokens/tokens.json": "356566db35d3"
+  }
+}

@@ -1,0 +1,6 @@
+{
+	"projectId": "96db3c28-5efa-4b2b-b005-39996db11c7d",
+	"name": "Kortreist",
+	"shape": "tokens",
+	"note": "Off-script tokens+conventions-sync. Repoet har ingen bundlebar komponentpakke (ingen dist/Storybook; web=Next.js, mobil=React Native). Kilde: packages/core/theme.ts (kanon §16) -> apps/web/src/app/globals.css @theme. Conventions destillert fra spec/01-design-system.md. Kompilerte komponenter ikke synket bevisst (se .design-sync/NOTES.md)."
+}
